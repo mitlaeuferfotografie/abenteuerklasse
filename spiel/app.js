@@ -324,9 +324,9 @@
       `<label>Name der Lerngruppe</label><input id="fName" type="text" maxlength="24" placeholder="z. B. Musik 3/4 b">` +
       `<label>Name des Helden (von der Gruppe gewählt)</label><input id="fHeld" type="text" maxlength="22" placeholder="z. B. Sir Leo der Mutige">` +
       `<label>Klasse</label><div class="wahl" id="fKlasse">${HK.KLASSEN.map((c, i) => `<button data-v="${c.id}" ${c.aktiv ? (i === 0 ? 'class="an"' : '') : 'disabled'}>${c.name}${c.aktiv ? '' : ' <small>(bald)</small>'}</button>`).join('')}</div><div class="hinweistext" id="fKlasseInfo"></div>` +
-      `<label>Held oder Heldin</label><div class="wahl" id="fGeschl"><button data-v="held" class="an">Held</button><button data-v="heldin">Heldin</button></div>` +
-      `<label>Hautfarbe</label><div class="wahl" id="fHaut">${G.HAUT.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h.m}" aria-label="Hautfarbe ${i + 1}"></button>`).join('')}</div>` +
-      `<label>Haarfarbe</label><div class="wahl" id="fHaar">${G.HAAR.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h}" aria-label="Haarfarbe ${i + 1}"></button>`).join('')}</div>` +
+      `<div class="nebeneinander"><div><label>Held oder Heldin</label><div class="wahl" id="fGeschl"><button data-v="held" class="an">Held</button><button data-v="heldin">Heldin</button></div></div>` +
+      `<div><label>Hautfarbe</label><div class="wahl" id="fHaut">${G.HAUT.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h.m}" aria-label="Hautfarbe ${i + 1}"></button>`).join('')}</div></div>` +
+      `<div><label>Haarfarbe</label><div class="wahl" id="fHaar">${G.HAAR.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h}" aria-label="Haarfarbe ${i + 1}"></button>`).join('')}</div></div></div>` +
       `<label>Stunden pro Woche mit dieser Gruppe</label><div class="zaehler" id="fStd"><button data-d="-1">−</button><span>1</span><button data-d="1">+</button></div>` +
       `<p class="hinweistext">Danach richtet sich, wie schnell der Held aufsteigt und wie lange ein Bosskampf dauert.</p>` +
       `<p class="hinweistext" id="fFehler" style="color:#c0281e"></p>` +

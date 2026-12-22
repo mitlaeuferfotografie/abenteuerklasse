@@ -1,0 +1,4 @@
+Schriften in diesem Ordner (unverändert von Google Fonts, lateinischer Zeichensatz):
+- Lilita One (lilita-one.woff2), https://fonts.google.com/specimen/Lilita+One
+- Baloo 2 (baloo-2.woff2), https://fonts.google.com/specimen/Baloo+2
+Beide stehen unter der SIL Open Font License 1.1: https://openfontlicense.org

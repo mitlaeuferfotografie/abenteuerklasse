@@ -1,9 +1,11 @@
-:root { --titel: "Arial Black", sans-serif; --text: "Trebuchet MS", "Segoe UI", Arial, sans-serif; } /* Schriften der ganzen App */
+@font-face { font-family: "Lilita One"; src: url(schrift/lilita-one.woff2) format("woff2"); font-display: block; size-adjust: 110%; }
+@font-face { font-family: "Baloo 2"; src: url(schrift/baloo-2.woff2) format("woff2"); font-weight: 400 800; font-display: block; }
+:root { --titel: "Lilita One", "Arial Black", sans-serif; --text: "Baloo 2", "Trebuchet MS", "Segoe UI", Arial, sans-serif; } /* Schriften der ganzen App */
 /* Heldenklasse – Tafelansicht. Größen in vh, damit es auf jeder Tafel gleich wirkt. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17121f; }
 body {
-  font-family: var(--text); color: #17121f;
+  font-family: var(--text); line-height: 1.22; color: #17121f;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 #app { position: fixed; inset: 0; overflow: hidden; }
@@ -167,8 +169,9 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Formulare */
 .formular { display: grid; grid-template-columns: 1fr 34vh; gap: 3vh; text-align: left; width: 110vh; max-width: 88vw; }
-.formular label { display: block; font-weight: bold; font-size: 2.3vh; margin: 1.4vh 0 .6vh; }
+.formular label { display: block; font-weight: bold; font-size: 2.3vh; margin: 1vh 0 .4vh; }
 .formular input[type=text], .formular input:not([type]) { width: 100%; font-size: 2.8vh; padding: 1vh 1.4vh; border: .4vh solid #17121f; border-radius: 1.2vh; font-family: inherit; }
+.nebeneinander { display: flex; flex-wrap: wrap; gap: 0 4vh; }
 .wahl { display: flex; gap: 1vh; flex-wrap: wrap; }
 .wahl button { font-size: 2.2vh; font-weight: bold; padding: 1vh 1.8vh; border: .4vh solid #17121f; border-radius: 1.2vh; background: #fff; }
 .wahl button.an { background: #ffe27a; }
@@ -254,11 +257,11 @@ input[type=range] { width: 30vh; }
 @keyframes hk-ecke-puls { 50% { opacity: .7; transform: scale(.75); } }
 
 /* Ausrüstungskammer */
-.kammer { display: flex; gap: 2.6vh; align-items: stretch; text-align: left; width: 150vh; max-width: 90vw; }
+.kammer { display: flex; gap: 2.6vh; align-items: stretch; text-align: left; width: 150vh; max-width: calc(92vw - 10vh); }
 .kammer-held { flex: 0 0 38vh; height: 68vh; background: linear-gradient(#cfe2ee, #e8dcc0); border: .45vh solid #17121f; border-radius: 2vh; }
 .kammer-held svg { width: 100%; height: 100%; }
 .kammer-rechts { flex: 1; display: flex; flex-direction: column; gap: 1.6vh; min-width: 0; }
-.kammer-reiterleiste { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1vh; }
+.kammer-reiterleiste { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1vh; }
 .kammer-reiter { padding: .6vh; border-radius: 1.4vh; border: .4vh solid #17121f; background: #fff; display: flex; flex-direction: column; align-items: center; box-shadow: 0 .4vh 0 rgba(0,0,0,.25); }
 .kammer-reiter .bild { width: 100%; height: 8vh; }
 .kammer-reiter .bild svg { width: 100%; height: 100%; }
@@ -375,3 +378,12 @@ input[type=range] { width: 30vh; }
 .stern svg { width: 100%; height: 100%; overflow: visible; }
 @keyframes hk-stern { 0% { transform: scale(.3) rotate(-20deg); } 35% { transform: scale(1.25); } 75% { transform: scale(1.05) rotate(6deg); opacity: 1; } 100% { transform: scale(1.3) rotate(10deg); opacity: 0; } }
 .staub { position: absolute; width: 5vh; height: 4.4vh; border-radius: 50%; background: #f0e6d2; border: .45vh solid #17121f; }
+/* 4:3-Tafeln: Kammer schmaler setzen, damit nichts abgeschnitten wird */
+@media (max-aspect-ratio: 3/2) {
+  .kammer { gap: 1.8vh; }
+  .kammer-held { flex-basis: 28vh; }
+  .kammer-teile { flex-wrap: wrap; min-height: 0; }
+  .kammer-teil { width: 18vh; }
+  .kammer-teil .bild { width: 15vh; height: 12vh; }
+  .kammer-reiter span { font-size: 1.8vh; }
+}
