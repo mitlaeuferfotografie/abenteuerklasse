@@ -347,7 +347,7 @@
   }
 
   // Bogen (Bogenschütze): senkrecht, Griff im Ursprung, Bauch zeigt nach links
-  function bogen(t) {
+  function bogen(t, zug = 0) {
     const B = [56, 62, 68, 74, 80, 86, 92][t + 1];
     const c = t >= 2 ? mat(t) : null;
     const holz = t <= 1 ? holzFarbe(t) : t === 5 ? c.l : c.m;
@@ -358,7 +358,7 @@
       : `M3,${-B} Q${-bauch},${-B * 0.45} -6,0 Q${-bauch},${B * 0.45} 3,${B}`;
     if (t >= 4) s += `<path class="rune" d="${limb}" fill="none" stroke="${t === 5 ? '#9ff3ff' : '#f07cff'}" stroke-width="16" stroke-linecap="round" opacity=".3"/>`;
     const sy = t >= 2 ? B - 6 : B;
-    s += `<path ${t === 5 ? 'class="rune" ' : ''}d="M${t >= 2 ? 0 : 3},${-sy} L${t >= 2 ? 0 : 3},${sy}" stroke="${t === 5 ? '#9ff3ff' : '#efe6cc'}" stroke-width="${t === 5 ? 2.4 : 1.6}"/>`;
+    s += `<path ${t === 5 ? 'class="rune" ' : ''}d="M${t >= 2 ? 0 : 3},${-sy} L${(t >= 2 ? 0 : 3) + zug},0 L${t >= 2 ? 0 : 3},${sy}" fill="none" stroke="${t === 5 ? '#9ff3ff' : '#efe6cc'}" stroke-width="${t === 5 ? 2.4 : 1.6}"/>`;
     s += glied(limb, holz, 5 + Math.max(0, t) * 0.5);
     if (t === 1) s += kreis(3, -B, 3, '#8a8f9b') + kreis(3, B, 3, '#8a8f9b');
     if (t === 3) {
@@ -586,6 +586,12 @@
         s += wf('translate(56,-133)', 133);
         s += glied('M27,-190 Q62,-168 55,-136', hinten, 12) + kreis(56, -134, 7, hand);
         s += glied('M-29,-188 Q-58,-156 -30,-124', aermel, 13) + kreis(-31, -124, 7.5, hand);
+      } else if (kl === 'bogenschuetze' && pose === 'schuss') {
+        // gespannter Bogen, Pfeil zeigt zum Boss
+        s += `<g transform="translate(84,-184) scale(-1,1)">${bogen(Math.max(-1, schwertT), 46)}</g>`;
+        s += `<g class="pfeil-auf"><path d="M36,-184 L104,-184" stroke="${OL}" stroke-width="6" stroke-linecap="round"/><path d="M36,-184 L104,-184" stroke="#e8d4a8" stroke-width="2.6"/><path class="o" d="M100,-191 L116,-184 L100,-177 Z" fill="#dfe6ee" style="stroke-width:2"/></g>`;
+        s += glied('M27,-190 L56,-188 L80,-184', hinten, 12) + kreis(82, -184, 7, hand);
+        s += glied('M-29,-188 Q-40,-172 -8,-172 L32,-183', aermel, 13) + kreis(35, -184, 7.5, hand);
       } else if (kl === 'bogenschuetze') {
         s += glied('M27,-188 Q52,-160 30,-124', hinten, 12) + kreis(31, -124, 7, hand);
         s += wf('translate(-62,-134)', 0);
@@ -600,7 +606,7 @@
     }
     if (pose === 'triumph') {
       s += glied('M27,-190 L42,-226 L35,-260', t < 0 ? BASIS.d : c.d, 12);
-      s += kl === 'ritter' ? sw('translate(35,-263) rotate(-6)') : wf(`translate(35,-263) rotate(${kl === 'barde' ? -10 : -6})`, 70);
+      s += kl === 'ritter' ? sw('translate(35,-263) rotate(-6)') : wf(kl === 'magier' || kl === 'heiler' ? 'translate(39,-222) rotate(-6)' : `translate(35,-263) rotate(${kl === 'barde' ? -10 : -6})`, 70);
       s += kreis(35, -262, 7.5, hand);
       s += glied('M-29,-188 Q-62,-156 -27,-124', aermel, 13);
       s += kreis(-25, -124, 7.5, hand);

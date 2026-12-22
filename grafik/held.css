@@ -46,7 +46,7 @@
 @keyframes hk-blitz { 30% { filter: brightness(1.35) drop-shadow(0 0 12px #ffe27a); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .held-svg *, .boss-svg * { animation: none !important; transition: none !important; }
+  .held-svg *, .boss-svg *, .szene-svg * { animation: none !important; transition: none !important; }
 }
 
 /* Boss */
@@ -67,6 +67,13 @@
 @keyframes hk-wolke { to { transform: translateX(60px); } }
 .fahne { transform-box: fill-box; transform-origin: 0 50%; animation: hk-fahne 1.6s ease-in-out infinite; }
 @keyframes hk-fahne { 50% { transform: skewY(8deg) scaleX(.9); } }
+/* Schauplätze */
+.schwebt { animation: hk-schwebt 5s ease-in-out infinite; }
+@keyframes hk-schwebt { 50% { transform: translateY(-14px); } }
+.wasser { animation: hk-wasser 1.4s linear infinite; }
+@keyframes hk-wasser { to { stroke-dashoffset: -44; } }
+.blatt { animation: hk-blatt 10s linear infinite; }
+@keyframes hk-blatt { 0% { transform: translate(var(--bx), 330px) rotate(0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(calc(var(--bx) - 220px), 740px) rotate(500deg); opacity: 0; } }
 .nebel { animation: hk-nebel 9s ease-in-out infinite alternate; }
 @keyframes hk-nebel { to { transform: translateX(-40px); opacity: .6; } }
 .boss-svg .steine path { animation: hk-stein 1.2s ease-out infinite; }
