@@ -72,7 +72,7 @@
   function init() {
     setzeOrt('ritter');
     $('#ruheWappen').innerHTML = G.wappen();
-    $('#werte').innerHTML = HK.WERTE.map((w) => `<div class="wert-kachel" data-wert="${w.id}" style="--wf:${w.farbe}">${G.symbol(w.id, w.farbe)}<b>0</b></div>`).join('');
+    $('#werte').innerHTML = HK.WERTE.map((w) => `<div class="wert-kachel" role="button" tabindex="0" aria-label="${w.name}: Was bedeutet das?" data-wert="${w.id}" style="--wf:${w.farbe}">${G.symbol(w.id, w.farbe)}<b>0</b></div>`).join('');
     $('#lehrerRand').innerHTML =
       HK.WERTE.map((w) => `<button class="lk" data-wert="${w.id}" style="--wf:${w.farbe}" aria-label="${w.name}">${G.symbol(w.id, w.farbe)}</button>`).join('') +
       `<button id="endeKnopf" aria-label="Stunde beenden"><span>Stunde<br>beenden<br><small>halten</small></span></button>`;
@@ -82,6 +82,8 @@
       const b = e.target.closest('.lk');
       if (b) { e.preventDefault(); punkt(b.dataset.wert, b); }
     });
+
+    tippsAn();
 
     const ende = $('#endeKnopf');
     ende.addEventListener('pointerdown', (e) => { e.preventDefault(); ende.classList.add('haelt'); });
@@ -589,6 +591,45 @@
     });
     const i = HK.EREIGNISSE.findIndex((e) => e.id === id);
     $('#ereignisBox').innerHTML = i < 0 ? '' : `<div class="ev">${miniWuerfel(i)}<div>${HK.EREIGNISSE[i].titel}</div></div>`;
+  }
+
+  /* ---------- Erklärung der vier Werte ---------- */
+  // Tafel: Kachel unten antippen. Maus: auf Kachel oder Punkteknopf zeigen (ein Klick auf den Knopf vergibt weiterhin sofort den Punkt).
+  function tippsAn() {
+    const tipp = $('#tipp');
+    let fuer = null, uhr = null, fest = false;
+    const zu = () => { clearTimeout(uhr); fuer = null; fest = false; tipp.classList.add('versteckt'); };
+    const auf = (el, bleibt) => {
+      clearTimeout(uhr);
+      const w = HK.wert(el.dataset.wert), app = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(), rand = innerHeight * 0.015;
+      fuer = el; fest = bleibt;
+      tipp.style.setProperty('--wf', w.farbe);
+      tipp.innerHTML = `<h3>${G.symbol(w.id, w.farbe)}${w.name}</h3><p>${w.tipp}</p><p class="satz">„${w.satz}“</p>`;
+      tipp.classList.toggle('links', el.classList.contains('lk'));
+      tipp.classList.remove('versteckt');
+      const b = tipp.offsetWidth, h = tipp.offsetHeight, mitte = r.left + r.width / 2;
+      const x = el.classList.contains('lk') ? r.left - b - rand * 1.6 : Math.max(rand, Math.min(app.right - b - rand, mitte - b / 2));
+      const y = el.classList.contains('lk') ? Math.max(rand, r.top + r.height / 2 - h / 2) : r.top - h - rand * 1.6;
+      tipp.style.left = x - app.left + 'px';
+      tipp.style.top = y - app.top + 'px';
+      tipp.style.setProperty('--px', mitte - x + 'px');
+      tipp.style.setProperty('--py', r.top + r.height / 2 - y + 'px');
+      if (bleibt) uhr = setTimeout(zu, 9000);
+    };
+    const ziel = (e) => e.target.closest && e.target.closest('.wert-kachel, .lk');
+    document.addEventListener('pointerdown', (e) => {
+      const el = ziel(e), schonFest = fest && fuer === el;
+      zu();
+      if (el && el.classList.contains('wert-kachel') && !schonFest) auf(el, true);
+    });
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse' || fest) return;
+      const el = ziel(e);
+      if (el === fuer) return;
+      zu();
+      if (el) { uhr = setTimeout(() => auf(el, false), 350); }
+    });
+    $('#werte').addEventListener('keydown', (e) => { const el = ziel(e); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (fuer === el) zu(); else auf(el, true); } });
   }
 
   /* ---------- Punkte ---------- */

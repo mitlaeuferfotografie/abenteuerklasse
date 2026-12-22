@@ -3,10 +3,10 @@
   const HK = (window.HK = window.HK || {});
 
   HK.WERTE = [
-    { id: 'willenskraft', name: 'Willenskraft', farbe: '#8a4fd0', satz: 'Ich möchte reinrufen, aber ich halte mich zurück.' },
-    { id: 'mut', name: 'Mut', farbe: '#e0463a', satz: 'Ich probiere es, auch wenn es schwer ist.' },
-    { id: 'fokus', name: 'Fokus', farbe: '#2f7fd8', satz: 'Augen und Ohren sind ganz bei der Sache.' },
-    { id: 'teamgeist', name: 'Teamgeist', farbe: '#3aa35a', satz: 'Wir schaffen es gemeinsam.' },
+    { id: 'willenskraft', name: 'Willenskraft', farbe: '#8a4fd0', tipp: 'Rücksicht nehmen, leise sein, nicht reinrufen', satz: 'Ich möchte reinrufen, aber ich halte mich zurück.' },
+    { id: 'mut', name: 'Mut', farbe: '#e0463a', tipp: 'Mitmachen, sich etwas trauen, vor anderen sprechen oder singen', satz: 'Ich probiere es, auch wenn es schwer ist.' },
+    { id: 'fokus', name: 'Fokus', farbe: '#2f7fd8', tipp: 'Gut zuhören und konzentriert bei der Sache bleiben', satz: 'Augen und Ohren sind ganz bei der Sache.' },
+    { id: 'teamgeist', name: 'Teamgeist', farbe: '#3aa35a', tipp: 'Einander helfen und zusammenarbeiten', satz: 'Wir schaffen es gemeinsam.' },
   ];
   HK.wert = (id) => HK.WERTE.find((w) => w.id === id);
 
