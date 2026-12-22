@@ -46,8 +46,9 @@
       $('#fNein', k).onclick = () => { modalZu(); res(false); };
     });
   }
-  function banner(gross, unter, ms = 2300) {
+  function banner(gross, unter, ms = 2300, oben = false) {
     const b = $('#banner');
+    b.classList.toggle('oben', oben); // klein unter der Kopfleiste, damit die Figuren frei bleiben
     b.innerHTML = `<div class="gross">${gross}</div>${unter ? `<div class="unter">${unter}</div>` : ''}`;
     b.classList.remove('versteckt');
     return pause(ms).then(() => b.classList.add('versteckt'));
@@ -334,7 +335,7 @@
   /* ---------- Heldenbuch: Sammelalbum einer Gruppe ---------- */
   const BUCH = `<svg viewBox="0 0 64 64"><g stroke="#17121f" stroke-width="3.4" stroke-linejoin="round"><path d="M32,16 Q20,8 6,12 V50 Q20,46 32,54 Q44,46 58,50 V12 Q44,8 32,16Z" fill="#b5482f"/><path d="M32,17 Q22,11 11,14 V45 Q22,42 32,49 Q42,42 53,45 V14 Q42,11 32,17Z" fill="#fff6dc"/><path d="M32,17 V49" fill="none"/></g><path d="M21,20 l2.6,5.4 5.9,.8 -4.3,4.1 1.1,5.9 -5.3,-2.8 -5.3,2.8 1.1,-5.9 -4.3,-4.1 5.9,-.8Z" fill="#ffc53a" stroke="#17121f" stroke-width="2"/><path d="M38,24 L48,22 M38,31 L48,29 M38,38 L48,36" stroke="#a08a66" stroke-width="3" stroke-linecap="round"/></svg>`;
   function heldenbuch(g, zu, neu = {}) {
-    const kl = g.held.klasse, siege = L.besiegteBosse(g), neuTeile = neu.teile || [];
+    const kl = g.held.klasse, siege = L.besiegteBosse(g), sterne = g.sterne || L.leerePunkte(), neuTeile = neu.teile || [];
     const ruestung = HK.PLAETZE.filter((p) => p.id !== 'begleiter');
     const da = {};
     HK.PLAETZE.forEach((p) => { da[p.id] = L.gefunden(g, p.id); });
@@ -342,8 +343,9 @@
       bosse: { name: 'Bosse', n: siege.length, von: HK.BOSS_POOL.length },
       ausr: { name: 'Ausrüstung', n: ruestung.reduce((a, p) => a + da[p.id].length, 0), von: ruestung.length * 6 },
       tiere: { name: 'Begleiter', n: da.begleiter.length, von: 6 },
+      sterne: { name: 'Sterne', n: L.summe(sterne) },
     };
-    let seite = neu.boss ? 'bosse' : neuTeile.length && neuTeile.every((i) => i.slot === 'begleiter') ? 'tiere' : neuTeile.length ? 'ausr' : 'bosse';
+    let seite = neu.boss ? 'bosse' : neuTeile.length && neuTeile.every((i) => i.slot === 'begleiter') ? 'tiere' : neuTeile.length ? 'ausr' : neu.stern ? 'sterne' : 'bosse';
     const teil = (slot, t) => {
       const hat = da[slot].includes(t), frisch = neuTeile.some((i) => i.slot === slot && i.tier === t);
       return `<button class="buch-teil${slot === 'haende' && kl !== 'barde' ? ' lang' : ''}${hat ? '' : ' schatten'}${frisch ? ' neu' : ''}" data-slot="${slot}" data-t="${t}" style="--selt:${HK.SELTENHEIT[t].farbe}" aria-label="${hat ? esc(HK.item(slot, t, kl).name) : 'Noch nicht gefunden'}">${G.itemVorschau(slot, t, g.held.look, kl)}</button>`;
@@ -359,7 +361,13 @@
         return `<div class="buch-karte${hat ? '' : ' schatten'}${neuTeile.some((i) => i.slot === 'begleiter' && i.tier === t) ? ' neu' : ''}"><div class="bild">${G.itemVorschau('begleiter', t, g.held.look, kl)}</div><b>${hat ? it.name : '???'}</b><small>${hat ? it.seltenheit.name : 'Noch nicht gefunden'}</small></div>`;
       }).join('')}</div>`,
     };
+    // Je Wert eine Reihe Sterne; ist sie voll, zählt nur noch die Zahl weiter
+    inhalt.sterne = () => `<div class="buch-sterne">${HK.WERTE.map((w) => {
+      const n = sterne[w.id];
+      return `<div class="buch-wert${neu.stern === w.id ? ' neu' : ''}" style="--wf:${w.farbe}">${G.symbol(w.id, w.farbe)}<b>${w.name}</b><div class="zsterne">${sternReihe(n, 10)}</div><strong>${n}</strong></div>`;
+    }).join('')}</div>`;
     const fuss = () => {
+      if (seite === 'sterne') return seiten.sterne.n ? 'Für jedes geschaffte Stundenziel gibt es einen Stern.' : 'Wählt am Anfang der Stunde ein Ziel und holt euch den ersten Stern!';
       const s = seiten[seite], frueher = Math.min(HK.BOSS_POOL.length, g.bosseBesiegt) - siege.length;
       if (s.n >= s.von) return 'Seite komplett! Ihr habt alles gefunden.';
       if (seite === 'bosse') return frueher > 0 ? `Dazu ${frueher === 1 ? 'kommt 1 Sieg' : `kommen ${frueher} Siege`} von früher.` : 'Wer verbirgt sich wohl in den Schatten?';
@@ -368,7 +376,7 @@
     const zeichne = () => {
       const k = modal(
         `<div class="buch"><div class="buch-kopf"><h2>Heldenbuch<small>${esc(g.held.name)}</small></h2><div class="buch-reiter">` +
-        Object.entries(seiten).map(([id, s]) => `<button class="${id === seite ? 'an' : ''}" data-seite="${id}">${s.name}<small>${s.n} von ${s.von}</small></button>`).join('') +
+        Object.entries(seiten).map(([id, s]) => `<button class="${id === seite ? 'an' : ''}" data-seite="${id}">${s.name}<small>${s.von ? `${s.n} von ${s.von}` : `${s.n} gesammelt`}</small></button>`).join('') +
         `</div></div><div class="buch-seite">${inhalt[seite]()}</div>` +
         `<div class="buch-fuss"><p id="buchInfo">${fuss()}</p><button class="knopf blau" data-x="zu">Zuklappen</button></div></div>`
       );
@@ -501,7 +509,7 @@
   function zeigeCode(g) {
     const k = modal(
       `<h2>Heldencode</h2><p><b>${esc(g.name)}</b> · ${esc(g.held.name)}</p>` +
-      `<p style="font-family:Consolas,'Courier New',monospace;font-size:calc(var(--h) * 5.4);letter-spacing:.12em;margin:calc(var(--h) * 3) 0"><b>${L.heldencode(g)}</b></p>` +
+      `<p style="font-family:Consolas,'Courier New',monospace;font-size:calc(var(--h) * 4.6);letter-spacing:.08em;white-space:nowrap;margin:calc(var(--h) * 3) 0"><b>${L.heldencode(g)}</b></p>` +
       `<p class="hinweistext">Mit dem Handy abfotografieren. Damit lässt sich der Held jederzeit wiederherstellen,<br>z. B. wenn der Tafel-Browser seinen Speicher verliert. Namen sind nicht im Code enthalten.</p>` +
       `<div class="zeile"><button class="knopf blau" id="cZ">Zurück</button></div>`
     );
@@ -513,7 +521,7 @@
       `<h2>Held aus Heldencode wiederherstellen</h2><div class="einst">` +
       `<div class="reihe"><span class="n">Name der Lerngruppe</span></div><input id="wName" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
       `<div class="reihe"><span class="n">Name des Helden</span></div><input id="wHeld" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
-      `<div class="reihe"><span class="n">Heldencode (25 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
+      `<div class="reihe"><span class="n">Heldencode (25 oder 30 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
       `<p class="hinweistext" id="wFehler" style="color:#c0281e"></p></div>` +
       `<div class="zeile"><button class="knopf zweit" id="wZ">Zurück</button><button class="knopf blau" id="wOk">Wiederherstellen</button></div>`
     );
@@ -573,8 +581,9 @@
       zeigeBuehne(g);
     }
     if (!g.boss) await bossEnthuellung(g);
-    const ev = await wuerfeln();
+    const { ev, ziel } = await stundenStart();
     g.offeneStunde = { punkte: L.leerePunkte(), ereignis: ev, start: Date.now() };
+    if (ziel) g.offeneStunde.ziel = ziel;
     if (ev === 'glueck') g.glueck = true;
     speichern();
     modus = 'stunde';
@@ -600,7 +609,7 @@
     setzeXP(g.level >= R.levelMax ? 1 : g.xp / L.levelKosten(g.level, g.stunden), false);
     const p = g.offeneStunde ? g.offeneStunde.punkte : L.leerePunkte();
     zeichneHeld(g, L.glanzStufe(p), true);
-    zeichneEreignis(g.offeneStunde && g.offeneStunde.ereignis);
+    zeichneEreignis(g.offeneStunde && g.offeneStunde.ereignis, g.offeneStunde && g.offeneStunde.ziel);
     zeichneWerte(p);
     zeichneBoss(g);
     $('#lehrerRand').classList.toggle('versteckt', modus !== 'stunde');
@@ -638,6 +647,7 @@
       $('b', k).textContent = p[w.id];
       k.classList.toggle('erfuellt', p[w.id] > 0);
     });
+    zeichneZiel(p);
     const voll = L.summe(p) >= R.grundMax;
     let krone = $('#werte .krone');
     if (voll && !krone) {
@@ -689,7 +699,21 @@
 
   let bossKey = ''; // gezeichneter Boss; beim letzten Treffer ist g.boss schon leer
   let ereignisJetzt = null;
-  function zeichneEreignis(id) {
+  let zielJetzt = null; // gewählter Wert des gemeinsamen Stundenziels
+  const STERN = `<svg class="zstern" viewBox="0 0 64 64"><path d="M32,5 L40.5,23 60,25.500 45.500,39 49.500,58.500 32,48.500 14.500,58.500 18.500,39 4,25.500 23.500,23Z" stroke="#17121f" stroke-width="4.500" stroke-linejoin="round"/></svg>`;
+  const sternReihe = (n, von) => Array.from({ length: von }, (_, i) => `<i class="${i < n ? 'an' : ''}">${STERN}</i>`).join('');
+  function zeichneZiel(p) {
+    const box = $('#ereignisBox .ziel');
+    if (!zielJetzt || !box) return;
+    const n = Math.min(R.zielPunkte, p[zielJetzt]);
+    if (+box.dataset.n === n) return;
+    box.dataset.n = n;
+    box.classList.toggle('geschafft', n >= R.zielPunkte);
+    $('.zsterne', box).innerHTML = sternReihe(n, R.zielPunkte);
+    $('.ztext', box).textContent = n >= R.zielPunkte ? 'Ziel geschafft!' : `Unser Ziel: ${HK.wert(zielJetzt).name}`;
+  }
+  function zeichneEreignis(id, ziel) {
+    zielJetzt = ziel || null;
     ereignisJetzt = HK.EREIGNISSE.find((e) => e.id === id) || null;
     HK.WERTE.forEach((w) => {
       const doppelt = !!ereignisJetzt && ereignisJetzt.wert === w.id;
@@ -698,6 +722,12 @@
       $(`.wert-kachel[data-wert="${w.id}"]`).classList.toggle('probe', !!ereignisJetzt && ereignisJetzt.id === 'vier');
     });
     const i = HK.EREIGNISSE.findIndex((e) => e.id === id);
+    HK.WERTE.forEach((w) => $(`.wert-kachel[data-wert="${w.id}"]`).classList.toggle('zielwert', w.id === zielJetzt));
+    if (zielJetzt) {
+      const w = HK.wert(zielJetzt);
+      $('#ereignisBox').innerHTML = `<div class="ev ziel"><div class="mini-wuerfel">${G.symbol(w.id, w.farbe)}</div><div><div class="ztext"></div><div class="zsterne"></div></div></div>`;
+      return;
+    }
     $('#ereignisBox').innerHTML = i < 0 ? '' : `<div class="ev">${miniWuerfel(i)}<div>${HK.EREIGNISSE[i].titel}</div></div>`;
   }
 
@@ -755,9 +785,11 @@
       else neuStarten($('#werte .krone'), 'bump');
     });
     if (voll) { HK.klang.krone(); return; } // Lob zählt weiter, die Zahl bleibt stehen
+    const vorher = L.zielGeschafft(s);
     s.punkte[wert] += 1;
     speichern();
     HK.klang.punkt(wert);
+    if (!vorher && L.zielGeschafft(s)) setTimeout(() => { neuStarten($('#ereignisBox .ziel'), 'jubel'); HK.klang.krone(); }, 650);
     zeigeUndo(wert, knopf);
   }
 
@@ -802,6 +834,43 @@
       { duration: dauer, easing: 'ease-in' }
     );
     an.onfinish = () => { f.remove(); if (fertig) fertig(); };
+  }
+
+  /* ---------- Stundenstart: entweder würfeln oder gemeinsam ein Ziel wählen ---------- */
+  async function stundenStart() {
+    for (;;) {
+      const wahl = await new Promise((res) => {
+        const k = modal(
+          `<h2>Wie startet ihr heute?</h2><div class="startwahl">` +
+          `<button data-start="wuerfel"><div class="bild"><div class="wuerfel">${wuerfelSeite(1)}</div></div><b>Würfeln</b><span>Der Zufall entscheidet, was heute zählt.</span></button>` +
+          `<button data-start="ziel"><div class="bild">${STERN}</div><b>Ziel wählen</b><span>Ihr nehmt euch etwas vor und holt einen Stern.</span></button></div>`
+        );
+        k.querySelectorAll('[data-start]').forEach((b) => (b.onclick = () => { HK.klang.klick(); res(b.dataset.start); }));
+      });
+      if (wahl === 'wuerfel') return { ev: await wuerfeln() };
+      const ziel = await zielWaehlen();
+      if (ziel) return { ev: 'ziel', ziel };
+    }
+  }
+  function zielWaehlen() {
+    return new Promise((res) => {
+      let ziel = null;
+      const k = modal(
+        `<h2>Worauf achtet ihr heute besonders?</h2><div class="zielwahl">` +
+        HK.WERTE.map((w) => `<button data-ziel="${w.id}" style="--wf:${w.farbe}">${G.symbol(w.id, w.farbe)}<b>${w.name}</b><span>${w.tipp}</span></button>`).join('') +
+        `</div><p class="zielinfo" id="zInfo">Sprecht euch ab und tippt auf euer Ziel.</p>` +
+        `<div class="zeile"><button class="knopf zweit" id="zZurueck">Zurück</button><button class="knopf blau" id="zLos" disabled>Das schaffen wir!</button></div>`
+      );
+      k.querySelectorAll('[data-ziel]').forEach((b) => (b.onclick = () => {
+        ziel = b.dataset.ziel;
+        k.querySelectorAll('[data-ziel]').forEach((x) => x.classList.toggle('an', x === b));
+        $('#zInfo', k).innerHTML = `Sammelt <b>${R.zielPunkte} Punkte in ${HK.wert(ziel).name}</b>. Dafür gibt es +${R.zielBonus} Bonus und einen Stern im Heldenbuch.`;
+        $('#zLos', k).disabled = false;
+        HK.klang.punkt(ziel);
+      }));
+      $('#zZurueck', k).onclick = () => res(null);
+      $('#zLos', k).onclick = () => { if (!ziel) return; HK.klang.krone(); modalZu(); res(ziel); };
+    });
   }
 
   /* ---------- Würfel-Ereignis ---------- */
@@ -1087,7 +1156,8 @@
     const chip = $('#rsBonus');
     if (chip) chip.onclick = () => $('#rsDetails').classList.toggle('versteckt');
     HK.klang.zaehl();
-    await pause(2200);
+    if (erg.stern) await banner('Ziel geschafft!', 'Ein Stern für euer Heldenbuch', 2200, true);
+    else await pause(2200);
 
     // Takt 2: ein Angriff auf den Boss
     if (bossVorher && erg.schadenGesamt > 0) {
@@ -1134,9 +1204,9 @@
     vorschauZeigen(g, res.bossBesiegt);
     const buch = $('#buchKnopf');
     buch.innerHTML = BUCH + '<span>Buch</span>';
-    buch.classList.toggle('neu', neu.length > 0 || res.bossBesiegt);
+    buch.classList.toggle('neu', neu.length > 0 || res.bossBesiegt || !!erg.stern);
     buch.classList.remove('versteckt');
-    buch.onclick = () => { HK.klang.klick(); buch.classList.remove('neu'); heldenbuch(g, modalZu, { teile: neu, boss: res.bossBesiegt ? res.bossKey : null }); };
+    buch.onclick = () => { HK.klang.klick(); buch.classList.remove('neu'); heldenbuch(g, modalZu, { teile: neu, boss: res.bossBesiegt ? res.bossKey : null, stern: erg.stern }); };
     const wahl = await new Promise((r) => { $('#rsFuss').onclick = (e) => { const b = e.target.closest('button'); if (b) r(b.dataset.x); }; });
     panel.classList.add('versteckt');
     vorschauWeg();

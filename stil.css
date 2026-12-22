@@ -509,3 +509,41 @@ input[type=range] { width: calc(var(--h) * 30); }
 #buchKnopf svg { width: calc(var(--h) * 7); height: calc(var(--h) * 6.4); display: block; margin: 0 auto calc(var(--h) * .3); }
 #buchKnopf.neu { background: #ffe27a; }
 .buch-teil.lang svg { transform: rotate(72deg) scale(1.55); }
+
+/* ---------- Stundenstart: Würfel oder gemeinsames Ziel ---------- */
+.zstern { display: block; width: 100%; height: 100%; fill: #ffc53a; }
+.startwahl { display: flex; gap: calc(var(--h) * 3); justify-content: center; margin-top: calc(var(--h) * 2); }
+.startwahl button { width: calc(var(--h) * 44); padding: calc(var(--h) * 2.4) calc(var(--h) * 2); display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * 1); background: #fff; color: #17121f; border: calc(var(--h) * .5) solid #17121f; border-radius: calc(var(--h) * 2.4); box-shadow: 0 calc(var(--h) * .8) 0 rgba(0,0,0,.3); }
+.startwahl .bild { height: calc(var(--h) * 24); width: calc(var(--h) * 24); display: flex; align-items: center; justify-content: center; }
+.startwahl .wuerfel { width: calc(var(--h) * 19); height: calc(var(--h) * 19); margin: 0; }
+.startwahl b { font-family: var(--titel); font-weight: normal; font-size: calc(var(--h) * 4.4); }
+.startwahl span { font-size: calc(var(--h) * 2.4); line-height: 1.25; }
+.zielwahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--h) * 1.6); width: calc(var(--h) * 136); max-width: calc(var(--b) * 92 - var(--h) * 10); margin-top: calc(var(--h) * 2); }
+.zielwahl button { padding: calc(var(--h) * 2) calc(var(--h) * 1.2); display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * 1); background: #fff; color: #17121f; border: calc(var(--h) * .5) solid #17121f; border-radius: calc(var(--h) * 2); box-shadow: inset 0 calc(var(--h) * -1) 0 var(--wf); }
+.zielwahl svg { width: calc(var(--h) * 14); height: calc(var(--h) * 14); }
+.zielwahl b { font-family: var(--titel); font-weight: normal; font-size: calc(var(--h) * 3.4); }
+.zielwahl span { font-size: calc(var(--h) * 2.1); line-height: 1.25; padding-bottom: calc(var(--h) * 1); }
+.zielwahl .an { background: #fff3b0; outline: calc(var(--h) * .8) solid var(--wf); outline-offset: calc(var(--h) * .2); }
+.zielinfo { font-size: calc(var(--h) * 2.6); min-height: calc(var(--h) * 3.6); }
+.knopf:disabled { opacity: .4; }
+.zsterne { display: flex; gap: calc(var(--h) * .4); }
+.zsterne i { width: calc(var(--h) * 3); height: calc(var(--h) * 3); }
+.zsterne .zstern { fill: rgba(23,18,31,.14); }
+.zsterne .an .zstern { fill: #ffc53a; }
+#ereignisBox .ziel { white-space: nowrap; padding-top: calc(var(--h) * .5); padding-bottom: calc(var(--h) * .5); }
+#ereignisBox .ziel.geschafft { background: #fff3b0; }
+#ereignisBox .ziel.jubel { animation: hk-ziel 1.1s ease-in-out; }
+@keyframes hk-ziel { 0%, 100% { transform: none; } 20%, 60% { transform: scale(1.16) rotate(-2deg); } 40%, 80% { transform: scale(1.1) rotate(2deg); } }
+.wert-kachel.zielwert { box-shadow: inset 0 calc(var(--h) * -.9) 0 var(--wf), 0 0 0 calc(var(--h) * .5) #ffcf3a, 0 0 calc(var(--h) * 3) #ffcf3a; }
+.buch-sterne { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: calc(var(--h) * 1.4); height: 100%; }
+.buch-wert { position: relative; display: flex; align-items: center; gap: calc(var(--h) * 2); padding: 0 calc(var(--h) * 2.4); background: #fff; border: calc(var(--h) * .45) solid #17121f; border-radius: calc(var(--h) * 1.6); box-shadow: inset calc(var(--h) * 1) 0 0 var(--wf); }
+.buch-wert > svg { width: calc(var(--h) * 8); height: calc(var(--h) * 8); flex: none; }
+.buch-wert b { font-family: var(--titel); font-weight: normal; font-size: calc(var(--h) * 3); width: calc(var(--h) * 22); flex: none; }
+.buch-wert .zsterne { flex: 1; gap: calc(var(--h) * .8); min-width: 0; }
+.buch-wert .zsterne i { flex: 0 1 calc(var(--h) * 6.4); height: calc(var(--h) * 6.4); min-width: 0; }
+.buch-wert strong { font-family: var(--titel); font-weight: normal; font-size: calc(var(--h) * 4.4); min-width: calc(var(--h) * 6); text-align: right; }
+.buch-wert.neu { background: #fff3b0; }
+.buch-wert.neu .zsterne i.an:not(:has(+ i.an)) { animation: hk-ziel 1.2s ease-in-out .3s 2; }
+#banner.oben { top: calc(var(--h) * 14); left: auto; right: calc(var(--h) * 6); width: calc(var(--h) * 72); }
+#banner.oben .gross { font-size: calc(var(--h) * 7); -webkit-text-stroke-width: calc(var(--h) * .6); }
+#banner.oben .unter { font-size: calc(var(--h) * 2.6); margin-top: calc(var(--h) * .2); padding: calc(var(--h) * .4) calc(var(--h) * 2); }

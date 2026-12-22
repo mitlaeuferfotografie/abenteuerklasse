@@ -23,6 +23,8 @@
     grundMax: 10, // höchstens 10 Grundpunkte pro Stunde
     bonusMax: 4, // höchstens +4 Boni pro Stunde
     levelMax: 40,
+    zielPunkte: 3, // gemeinsames Stundenziel: so viele Punkte im gewählten Wert
+    zielBonus: 2, // dafür gibt es diesen Bonus und einen Stern im Heldenbuch
     rueckgaengigSek: 10,
     lehrerOffenMin: 60, // Lehrermodus bleibt während der Stunde offen
     sperreLeerlaufMin: 3, // außerhalb der Stunde

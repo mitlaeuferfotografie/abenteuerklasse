@@ -11,14 +11,15 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 
 1. Beim ersten Start einen 4-stelligen Lehrer-Code festlegen.
 2. **Entsperren:** lange in die linke obere Ecke drücken, Code eingeben (die Ziffern stehen jedes Mal woanders).
-3. Gruppe anlegen, Gruppe auswählen → Boss-Enthüllung (beim ersten Mal) → Würfel-Ereignis → Stunde läuft.
+3. Gruppe anlegen, Gruppe auswählen → Boss-Enthüllung (beim ersten Mal) → würfeln **oder** ein gemeinsames Ziel wählen → Stunde läuft.
+   Ziel: 3 Punkte in dem Wert, den die Gruppe sich vornimmt. Geschafft gibt es +2 Bonus und einen Stern im Heldenbuch, nicht geschafft kostet nichts (Zahlen in `spiel/daten.js`: `zielPunkte`, `zielBonus`).
 4. Punkte über die vier Knöpfe am rechten Rand. Nach jedem Punkt 10 Sekunden lang „Zurück“.
    Was ein Wert bedeutet: unten auf die Kachel tippen (mit der Maus reicht Draufzeigen).
 5. **Stunde beenden:** blauen Knopf gedrückt halten → Rückschau (überspringbar) → Heldencode → Fertig.
    Mit dem ✕ verschwindet die Rückschau, damit das ganze Bild zu sehen ist. „Rückschau zeigen“ unten holt sie zurück.
 6. Lange in die Ecke drücken während der Stunde: Ton an/aus, Stunde pausieren.
 7. **Ausrüstung umziehen:** im Lehrermenü „Ausrüstung“ → Gruppe wählen → Platz antippen → gefundenes Teil antippen. Geht nur, wenn keine Stunde offen ist. Truhen bringen trotzdem immer ein Teil, das besser ist als alles bisher Gefundene.
-8. **Heldenbuch:** Sammelalbum mit besiegten Bossen, Ausrüstung und Begleitern, im Lehrermenü und am Stundenende über den Knopf „Buch“. Was fehlt, ist nur als Schatten zu sehen. Ist überall die höchste Stufe gefunden, bringen Truhen die übersprungenen Teile.
+8. **Heldenbuch:** Sammelalbum mit besiegten Bossen, Ausrüstung, Begleitern und Sternen, im Lehrermenü und am Stundenende über den Knopf „Buch“. Was fehlt, ist nur als Schatten zu sehen. Ist überall die höchste Stufe gefunden, bringen Truhen die übersprungenen Teile.
    Am Stundenende steht oben rechts, worauf sich die Gruppe freuen kann: Punkte bis zur nächsten Truhe oder der Schatten des nächsten Bosses.
 
 ## Dateien

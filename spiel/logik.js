@@ -20,6 +20,9 @@
   L.glanzStufe = (p) => Math.min(5, Math.floor(L.summe(p) / 2));
 
   /* ---------- Rückschau auswerten ---------- */
+  // Gemeinsames Stundenziel (statt Würfel): genug Punkte in dem Wert, den die Gruppe gewählt hat
+  L.zielGeschafft = (stunde) => !!stunde.ziel && (stunde.punkte[stunde.ziel] || 0) >= R.zielPunkte;
+
   L.auswerten = function (g, stunde) {
     const p = stunde.punkte;
     const grund = Math.min(R.grundMax, L.summe(p));
@@ -35,6 +38,7 @@
       const ev = HK.EREIGNISSE.find((e) => e.id === stunde.ereignis);
       if (ev && ev.wert && p[ev.wert] > 0) boni.push({ text: `Würfel: ${HK.wert(ev.wert).name} zählt doppelt`, n: p[ev.wert], wert: ev.wert });
       if (ev && ev.id === 'vier' && HK.WERTE.every((w) => p[w.id] > 0)) boni.push({ text: 'Vier-Werte-Probe geschafft', n: 3 });
+      if (L.zielGeschafft(stunde)) boni.push({ text: `Stundenziel ${HK.wert(stunde.ziel).name} geschafft`, n: R.zielBonus });
       HK.PLAETZE.forEach((pl) => {
         const t = g.ausr[pl.id];
         if (t < 0) return;
@@ -60,12 +64,13 @@
       });
     }
     const schadenGesamt = g.boss ? xp + schaden.reduce((a, s) => a + s.n, 0) : 0;
-    return { punkte: p, grund, boni, bonus, bonusGekappt: bonusRoh > bonus, xp, schaden, schadenGesamt };
+    return { punkte: p, grund, boni, bonus, bonusGekappt: bonusRoh > bonus, xp, schaden, schadenGesamt, stern: L.zielGeschafft(stunde) ? stunde.ziel : null };
   };
 
   // Wendet das Ergebnis an. Höchstens ein Level-Up pro Stunde.
   L.anwenden = function (g, erg) {
     const vorher = { level: g.level, xp: g.xp, kosten: L.levelKosten(g.level, g.stunden), bossLeben: g.boss ? g.boss.leben : 0 };
+    if (erg.stern) { g.sterne = g.sterne || L.leerePunkte(); g.sterne[erg.stern] += 1; }
     let levelUp = false;
     if (g.level < R.levelMax) {
       g.xp += erg.xp;
@@ -204,7 +209,8 @@
 
   /* ---------- Heldencode ---------- */
   // 25 Zeichen (Crockford-Base32, ohne I, L, O, U). Enthält alles außer den Namen.
-  // Version 3 kennt auch die besiegten Bosse; Codes der Versionen 1 und 2 lassen sich weiter laden.
+  // Version 3 kennt auch die besiegten Bosse. Version 4 hat 30 Zeichen und zusätzlich die Sterne der Stundenziele
+  // (nur, wenn es welche gibt). Ältere Codes lassen sich weiter laden.
   const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   const EPOCHE = Date.UTC(2026, 0, 1);
   const ALLE_ITEMS = [];
@@ -217,7 +223,8 @@
   L.heldencode = function (g) {
     const b = [];
     const lk = g.held.look;
-    schreib(b, 3, 3);
+    const mitSternen = !!g.sterne && L.summe(g.sterne) > 0;
+    schreib(b, mitSternen ? 4 : 3, 3);
     schreib(b, Math.max(0, HK.KLASSEN.findIndex((k) => k.id === g.held.klasse)), 3);
     schreib(b, lk.geschlecht === 'heldin' ? 1 : 0, 1);
     schreib(b, lk.haut, 2);
@@ -235,6 +242,7 @@
     const siege = L.besiegteBosse(g);
     for (let i = 0; i < 6; i++) b.push(siege.includes(HK.BOSS_POOL[i]) ? 1 : 0);
     schreib(b, g.glueck ? 1 : 0, 1);
+    if (mitSternen) HK.WERTE.forEach((w) => schreib(b, Math.min(63, g.sterne[w.id] || 0), 6));
     schreib(b, pruef(b), 8);
     while (b.length % 5) b.push(0);
     let s = '';
@@ -244,7 +252,7 @@
 
   L.ausHeldencode = function (code, name, heldName) {
     const roh = code.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-    if (roh.length !== 25) throw new Error('Der Heldencode muss 25 Zeichen haben.');
+    if (roh.length !== 25 && roh.length !== 30) throw new Error('Der Heldencode muss 25 oder 30 Zeichen haben.');
     const b = [];
     for (const c of roh) {
       const v = ALPHA.indexOf(c);
@@ -253,22 +261,24 @@
     }
     const pos = { i: 0 };
     const version = lies(b, pos, 3);
-    if (version < 1 || version > 3) throw new Error('Diesen Heldencode kennt die App nicht.');
+    if (version < 1 || version > 4 || (version === 4) !== (roh.length === 30)) throw new Error('Diesen Heldencode kennt die App nicht.');
     const klasse = version >= 2 ? (HK.KLASSEN[lies(b, pos, 3)] || HK.KLASSEN[0]).id : 'ritter';
     const look = { geschlecht: lies(b, pos, 1) ? 'heldin' : 'held', haut: lies(b, pos, 2) % 3, haar: lies(b, pos, 2) };
-    const level = lies(b, pos, 6), xp = lies(b, pos, version === 3 ? 8 : 9), stunden = lies(b, pos, 5) + 1;
+    const level = lies(b, pos, 6), xp = lies(b, pos, version >= 3 ? 8 : 9), stunden = lies(b, pos, 5) + 1;
     const ausr = {};
     HK.PLAETZE.forEach((pl) => { ausr[pl.id] = Math.min(5, lies(b, pos, 3) - 1); });
     const besitz = ALLE_ITEMS.filter(() => b[pos.i++] === 1);
     const bi = lies(b, pos, 3), leben = lies(b, pos, 10);
-    let tage = lies(b, pos, version === 3 ? 7 : 12);
-    if (version === 3) { // nur der Tag innerhalb von 128 Tagen steht im Code: der letzte passende Tag bis heute gilt
+    let tage = lies(b, pos, version >= 3 ? 7 : 12);
+    if (version >= 3) { // nur der Tag innerhalb von 128 Tagen steht im Code: der letzte passende Tag bis heute gilt
       const heute = Math.floor((Date.now() - EPOCHE) / 864e5);
       tage = heute - ((((heute - tage) % 128) + 128) % 128);
     }
     const besiegt = lies(b, pos, 6);
-    const siege = version === 3 ? [0, 1, 2, 3, 4, 5].filter(() => b[pos.i++] === 1).map((i) => HK.BOSS_POOL[i]).filter(Boolean) : null;
+    const siege = version >= 3 ? [0, 1, 2, 3, 4, 5].filter(() => b[pos.i++] === 1).map((i) => HK.BOSS_POOL[i]).filter(Boolean) : null;
     const glueck = lies(b, pos, 1) === 1;
+    const sterne = L.leerePunkte();
+    if (version === 4) HK.WERTE.forEach((w) => { sterne[w.id] = lies(b, pos, 6); });
     const nutz = pos.i;
     const sum = lies(b, pos, 8);
     if (sum !== pruef(b.slice(0, nutz))) throw new Error('Der Heldencode ist nicht vollständig richtig. Bitte noch einmal genau abtippen.');
@@ -279,6 +289,7 @@
       g.boss = { key: HK.BOSS_POOL[bi], leben: Math.min(leben, max), max, start: EPOCHE + tage * 864e5 };
     }
     if (siege) g.besiegt = siege;
+    if (version === 4) g.sterne = sterne;
     g.bossReihe = (siege && siege.length < HK.BOSS_POOL.length ? siege.slice() : []).filter((k) => !g.boss || k !== g.boss.key);
     if (g.boss) g.bossReihe.push(g.boss.key);
     return g;
