@@ -7,8 +7,8 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="schrift/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="schrift/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="grafik/held.css?v=28">
-<link rel="stylesheet" href="stil.css?v=28">
+<link rel="stylesheet" href="grafik/held.css?v=29">
+<link rel="stylesheet" href="stil.css?v=29">
 </head>
 <body>
 <div id="app">
@@ -44,10 +44,12 @@
 
   <!-- Rückschau am Stundenende -->
   <div id="rueckschau" class="versteckt">
-    <div class="rs-kopf"><h2 id="rsTitel">Rückschau</h2><button id="rsSkip" class="knopf klein">Überspringen</button></div>
+    <div class="rs-kopf"><h2 id="rsTitel">Rückschau</h2><div class="rs-knoepfe"><button id="rsWeg" class="knopf klein zweit">Ausblenden</button><button id="rsSkip" class="knopf klein">Überspringen</button></div></div>
     <div id="rsListe"></div>
     <div id="rsFuss"></div>
   </div>
+
+  <button id="rsHer" class="knopf klein versteckt">Rückschau zeigen</button>
 
   <div id="tipp" class="versteckt" role="status"></div>
   <div id="banner" class="versteckt"></div>
@@ -58,13 +60,13 @@
   <div id="ecke"><div id="eckeRing"></div></div>
 </div>
 
-<script src="spiel/daten.js?v=28"></script>
-<script src="spiel/logik.js?v=28"></script>
-<script src="spiel/klang.js?v=28"></script>
-<script src="grafik/stift.js?v=28"></script>
-<script src="grafik/held.js?v=28"></script>
-<script src="grafik/boss.js?v=28"></script>
-<script src="grafik/szene.js?v=28"></script>
-<script src="spiel/app.js?v=28"></script>
+<script src="spiel/daten.js?v=29"></script>
+<script src="spiel/logik.js?v=29"></script>
+<script src="spiel/klang.js?v=29"></script>
+<script src="grafik/stift.js?v=29"></script>
+<script src="grafik/held.js?v=29"></script>
+<script src="grafik/boss.js?v=29"></script>
+<script src="grafik/szene.js?v=29"></script>
+<script src="spiel/app.js?v=29"></script>
 </body>
 </html>

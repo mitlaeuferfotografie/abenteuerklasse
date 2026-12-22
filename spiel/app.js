@@ -103,6 +103,8 @@
     document.addEventListener('keydown', () => { letzteEingabe = Date.now(); }, true);
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     $('#rsSkip').onclick = () => { skip = true; };
+    $('#rsWeg').onclick = () => { if ($('#rueckschau').style.opacity !== '0') rsZeigen(false); }; // unsichtbar während des Angriffs
+    $('#rsHer').onclick = () => rsZeigen(true);
     setInterval(waechter, 5000);
 
     zeigeRuhe();
@@ -145,6 +147,7 @@
     $('#buehne').classList.add('versteckt');
     $('#ruhe').classList.remove('versteckt');
     $('#rueckschau').classList.add('versteckt');
+    $('#rsHer').classList.add('versteckt');
     $('#banner').classList.add('versteckt');
     $('#lehrerRand').classList.add('versteckt');
     $('#szene').classList.remove('kampf');
@@ -792,6 +795,11 @@
   }
 
   /* ---------- Rückschau ---------- */
+  // Ausgeblendet läuft alles normal weiter, unten bleibt nur ein kleiner Knopf zum Zurückholen
+  function rsZeigen(an) {
+    $('#rueckschau').classList.toggle('weg', !an);
+    $('#rsHer').classList.toggle('versteckt', an);
+  }
   async function rueckschau(g, nachgeholt) {
     modus = 'rueckschau';
     skip = false;
@@ -806,6 +814,8 @@
 
     const panel = $('#rueckschau');
     panel.classList.remove('versteckt');
+    rsZeigen(true);
+    $('#rsHer').classList.remove('fertig');
     $('#werte').classList.add('versteckt'); // die Punkte stehen jetzt in der Rückschau
     $('#rsTitel').innerHTML = nachgeholt ? 'Rückschau<small>der letzten Stunde</small>' : 'Rückschau';
     $('#rsSkip').classList.remove('versteckt');
@@ -876,8 +886,10 @@
       : `<button class="knopf zweit" data-x="sperren">Sperren</button><button class="knopf blau" data-x="menu">Nächste Gruppe</button>`;
     $('#rsFuss').innerHTML = `<div class="code">Heldencode: <b>${L.heldencode(g)}</b></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
     skip = false;
+    $('#rsHer').classList.add('fertig');
     const wahl = await new Promise((r) => { $('#rsFuss').onclick = (e) => { const b = e.target.closest('button'); if (b) r(b.dataset.x); }; });
     panel.classList.add('versteckt');
+    $('#rsHer').classList.add('versteckt');
     return wahl;
   }
 
@@ -1111,7 +1123,7 @@
   async function glanzInXp(g, res) {
     const quelle = $('#heldBox'), ziel = $('#xpLeiste');
     const anzahl = skip ? 0 : 12;
-    for (let i = 0; i < anzahl; i++) setTimeout(() => funke(quelle, i % 2 ? '#ffcf3a' : '#fff3b0', ziel, null, 800), i * 70);
+    for (let i = 0; i < anzahl; i++) setTimeout(() => funke(quelle, i % 2 ? '#ffcf3a' : '#fff3b0', ziel, () => HK.klang.xp(i), 800), i * 70);
     await pause(300);
     zeichneHeld(g, 0);
     await pause(700);

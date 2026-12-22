@@ -55,7 +55,7 @@
 
   /* ---------- Echte Aufnahmen ---------- */
   const DATEIEN = [
-    'punkt-willenskraft', 'punkt-mut', 'punkt-fokus', 'punkt-teamgeist', 'krone', 'klick', 'zaehl', 'wuerfel', 'anlegen', 'truhe',
+    'punkt-willenskraft', 'punkt-mut', 'punkt-fokus', 'punkt-teamgeist', 'krone', 'klick', 'zaehl', 'wuerfel', 'anlegen', 'truhe', 'xp',
     'fanfare', 'sieg', 'dunkel', 'hieb-1', 'hieb-2', 'zauber', 'pfeil-1', 'pfeil-2', 'einschlag', 'licht', 'laute',
     'treffer', 'treffer-ritter-1', 'treffer-ritter-2', 'treffer-ritter-3', 'treffer-magier', 'treffer-bogenschuetze', 'treffer-heiler', 'treffer-barde',
     ...['bruellgrimm', 'schattenritter', 'zwietracht', 'morwen', 'vorax', 'irrwisch'].flatMap((b) => ['ruf-' + b, 'ende-' + b]),
@@ -70,34 +70,40 @@
       .then((b) => (lager[name] = b), () => (lager[name] = null)));
   }
   const lade = () => { if (c()) DATEIEN.forEach(hole); };
-  function abspielen(b) {
+  let xpFrei = 0;
+  function abspielen(b, tempo = 1, abstand = 0) {
     const a = c(), q = a.createBufferSource(), g = a.createGain();
     q.buffer = b;
+    q.playbackRate.value = tempo; // schneller = höher
     g.gain.value = 1.5 * laut();
     q.connect(g).connect(ausgang);
-    q.start();
+    // abstand: ruckelt das Bild, kommen die Funken gebündelt an; die Töne bleiben trotzdem gleichmäßig
+    const t = abstand ? Math.max(a.currentTime, xpFrei) : a.currentTime;
+    if (abstand) xpFrei = t + abstand;
+    q.start(t);
   }
   const letzte = {};
   // name: Datei in ton/, anzahl: so viele Fassungen gibt es (nie zweimal dieselbe hintereinander), ersatz: gerechneter Ton
-  function spiele(name, ersatz, anzahl) {
+  function spiele(name, ersatz, anzahl, tempo, abstand) {
     if (!c()) return;
     if (anzahl) {
       const n = letzte[name] ? 1 + ((letzte[name] - 1 + 1 + Math.floor(Math.random() * (anzahl - 1))) % anzahl) : 1 + Math.floor(Math.random() * anzahl);
       letzte[name] = n;
       name += '-' + n;
     }
-    if (lager[name]) { abspielen(lager[name]); return; }
+    if (lager[name]) { abspielen(lager[name], tempo, abstand); return; }
     const seit = performance.now();
     lade();
     hole(name).then((b) => {
       if (performance.now() - seit > 500) return; // zu spät, passt nicht mehr zum Bild
-      if (b) abspielen(b); else if (ersatz) ersatz();
+      if (b) abspielen(b, tempo, abstand); else if (ersatz) ersatz();
     });
   }
   // Browser erlauben Ton erst nach dem ersten Antippen
   addEventListener('pointerdown', () => { if (an()) lade(); }, { capture: true });
 
   const KLASSEN = ['ritter', 'magier', 'bogenschuetze', 'heiler', 'barde'];
+  const LEITER = [-3, 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // Halbtöne, klettert mit jedem Funken
   const wenn = (f) => (...x) => { if (an()) f(...x); };
   HK.klang = {
     punkt: wenn((wert) => spiele('punkt-' + wert, () => EINFACH.punkt(wert))),
@@ -109,6 +115,7 @@
     // nebenbei: nur, wenn er sich nicht gerade erst gemeldet hat
     ruf: wenn((boss, nebenbei) => { const t = performance.now(); if (nebenbei && t - (letzte.ruf || -1e9) < 20000) return; letzte.ruf = t; spiele('ruf-' + boss); }),
     ende: wenn((boss) => spiele('ende-' + boss)),
+    xp: wenn((i) => { const t = 2 ** (LEITER[Math.min(i, LEITER.length - 1)] / 12); spiele('xp', () => ton(784 * t, 0, 0.15, 'sine', 0.08), 0, t, 0.065); }),
     test: () => spiele('fanfare', EINFACH.fanfare),
   };
   ['krone', 'zaehl', 'wuerfel', 'zauber', 'licht', 'laute', 'fanfare', 'truhe', 'sieg', 'dunkel', 'klick'].forEach((n) => (HK.klang[n] = wenn(() => spiele(n, EINFACH[n]))));

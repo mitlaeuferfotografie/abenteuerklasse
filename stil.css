@@ -398,3 +398,11 @@ input[type=range] { width: 30vh; }
 #tipp::after { content: ""; position: absolute; width: 2.4vh; height: 2.4vh; background: #f6e4b8; border: solid #17121f; border-width: 0 .5vh .5vh 0; left: var(--px); bottom: -1.55vh; transform: translateX(-50%) rotate(45deg); }
 #tipp.links::after { left: auto; right: -1.55vh; bottom: auto; top: var(--py); transform: translateY(-50%) rotate(-45deg); }
 @keyframes hk-tipp { from { opacity: 0; transform: translateY(.8vh); } }
+
+/* Rückschau ausblenden */
+.rs-knoepfe { display: flex; gap: 1.2vh; }
+.rs-knoepfe .knopf { white-space: nowrap; margin: 0; }
+#rueckschau.weg { display: none; }
+#rsHer { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); z-index: 30; margin: 0; white-space: nowrap; }
+#rsHer.fertig { animation: hk-her 1.8s ease-in-out infinite; }
+@keyframes hk-her { 50% { transform: translateX(-50%) scale(1.07); } }
