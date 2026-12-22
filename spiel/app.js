@@ -16,6 +16,10 @@
   const pause = (ms) => new Promise((r) => setTimeout(r, skip ? 0 : ms));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mischen = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Höhe der festen Bühne in Bildpunkten (nicht des Fensters)
+  const hoehe = () => $('#app').clientHeight;
+  const schaerfe = () => Math.ceil((hoehe() * (window.devicePixelRatio || 1)) / 120); // ändert sich das, werden Figuren neu und scharf gezeichnet
+  const formatSetzen = () => { document.documentElement.dataset.format = Z.format === '4:3' ? '4:3' : '16:9'; };
   const neuStarten = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); };
 
   /* ---------- Modal-Helfer ---------- */
@@ -70,6 +74,8 @@
 
   /* ---------- Start ---------- */
   function init() {
+    formatSetzen();
+    window.addEventListener('resize', groesseGeaendert);
     setzeOrt('ritter');
     $('#ruheWappen').innerHTML = G.wappen();
     $('#werte').innerHTML = HK.WERTE.map((w) => `<div class="wert-kachel" role="button" tabindex="0" aria-label="${w.name}: Was bedeutet das?" data-wert="${w.id}" style="--wf:${w.farbe}">${G.symbol(w.id, w.farbe)}<b>0</b></div>`).join('');
@@ -302,7 +308,7 @@
         `<div class="kammer"><div class="kammer-held">${G.szene(g.held.klasse, 'kas')}${G.held({ look, ausr: g.ausr, id: 'kammer', effekte: false, viewBox: '-175 -350 300 362', heldenKlasse: g.held.klasse })}</div>` +
         `<div class="kammer-rechts"><div class="kammer-reiterleiste">${reiter}</div><div class="kammer-teile">${teile}</div>` +
         `<div class="kammer-boni"><b>Aktive Boni:</b> ${boni.length ? boni.join(' · ') : 'noch keine'}</div></div></div>` +
-        `<div class="zeile" style="margin-top:1.6vh"><button class="knopf blau" data-x="fertig">Fertig</button></div>`
+        `<div class="zeile" style="margin-top:calc(var(--h) * 1.6)"><button class="knopf blau" data-x="fertig">Fertig</button></div>`
       );
       G.belebe($('.kammer-held .held-svg', k));
       HK.stift.backe($('.kammer-held .held-svg', k));
@@ -385,14 +391,16 @@
       `<h2>Einstellungen</h2><div class="einst">` +
       `<h3>Klang</h3><div class="reihe"><button class="knopf klein ${Z.ton ? 'blau' : 'zweit'}" id="eTon">Ton: ${Z.ton ? 'an' : 'aus'}</button>` +
       `<span>Lautstärke</span><input type="range" id="eLaut" min="0.05" max="1" step="0.05" value="${Z.lautstaerke}"><button class="knopf klein zweit" id="eTest">Probeton</button></div>` +
+      `<h3>Bildformat</h3><div class="reihe">${['16:9', '4:3'].map((f) => `<button class="knopf klein ${(Z.format || '16:9') === f ? 'blau' : 'zweit'}" data-format="${f}">${f === '16:9' ? 'Breit (16:9)' : 'Ältere Tafel (4:3)'}</button>`).join('')}</div>` +
       `<h3>Gruppen</h3>` +
       (Z.gruppen.length ? Z.gruppen.map((g) => `<div class="reihe"><span class="n">${esc(g.name)} · ${esc(g.held.name)}</span><button class="knopf klein zweit" data-code="${g.id}">Heldencode</button><button class="knopf klein rot" data-weg="${g.id}">Löschen</button></div>`).join('') : '<p class="hinweistext">Noch keine Gruppen.</p>') +
       `<h3>Sicherung</h3><div class="reihe"><button class="knopf klein zweit" id="eSichern">Helden sichern (Datei)</button><button class="knopf klein zweit" id="eLaden">Helden laden (Datei)</button>` +
       `<button class="knopf klein zweit" id="eCode">Held aus Heldencode wiederherstellen</button><input type="file" id="eDatei" accept=".json,application/json" class="versteckt"></div>` +
       `<p class="hinweistext">Tipp: Nach jeder Rückschau steht der Heldencode unten in der Ecke. Fotografiere ihn ab und zu mit dem Handy.</p>` +
       (!MIT_CODE ? '' : `<h3>Lehrer-Code</h3><div class="reihe"><button class="knopf klein zweit" id="ePin">Lehrer-Code ändern</button></div>`) +
-      `</div><div class="zeile"><button class="knopf blau" id="eZurueck">Zurück</button></div>`
+      `</div><div class="zeile unten-fest"><button class="knopf blau" id="eZurueck">Zurück</button></div>`
     );
+    k.querySelectorAll('[data-format]').forEach((b) => (b.onclick = () => { Z.format = b.dataset.format; formatSetzen(); speichern(); einstellungen(); }));
     $('#eTon', k).onclick = () => { Z.ton = !Z.ton; speichern(); einstellungen(); };
     $('#eLaut', k).oninput = (e) => { Z.lautstaerke = +e.target.value; speichern(); };
     $('#eTest', k).onclick = () => HK.klang.test();
@@ -417,7 +425,7 @@
   function zeigeCode(g) {
     const k = modal(
       `<h2>Heldencode</h2><p><b>${esc(g.name)}</b> · ${esc(g.held.name)}</p>` +
-      `<p style="font-family:Consolas,'Courier New',monospace;font-size:5.4vh;letter-spacing:.12em;margin:3vh 0"><b>${L.heldencode(g)}</b></p>` +
+      `<p style="font-family:Consolas,'Courier New',monospace;font-size:calc(var(--h) * 5.4);letter-spacing:.12em;margin:calc(var(--h) * 3) 0"><b>${L.heldencode(g)}</b></p>` +
       `<p class="hinweistext">Mit dem Handy abfotografieren. Damit lässt sich der Held jederzeit wiederherstellen,<br>z. B. wenn der Tafel-Browser seinen Speicher verliert. Namen sind nicht im Code enthalten.</p>` +
       `<div class="zeile"><button class="knopf blau" id="cZ">Zurück</button></div>`
     );
@@ -427,9 +435,9 @@
   function ausCodeFormular() {
     const k = modal(
       `<h2>Held aus Heldencode wiederherstellen</h2><div class="einst">` +
-      `<div class="reihe"><span class="n">Name der Lerngruppe</span></div><input id="wName" type="text" style="width:100%;font-size:2.8vh;padding:1vh">` +
-      `<div class="reihe"><span class="n">Name des Helden</span></div><input id="wHeld" type="text" style="width:100%;font-size:2.8vh;padding:1vh">` +
-      `<div class="reihe"><span class="n">Heldencode (25 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:3.4vh;padding:1vh;font-family:Consolas,monospace;text-transform:uppercase">` +
+      `<div class="reihe"><span class="n">Name der Lerngruppe</span></div><input id="wName" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
+      `<div class="reihe"><span class="n">Name des Helden</span></div><input id="wHeld" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
+      `<div class="reihe"><span class="n">Heldencode (25 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
       `<p class="hinweistext" id="wFehler" style="color:#c0281e"></p></div>` +
       `<div class="zeile"><button class="knopf zweit" id="wZ">Zurück</button><button class="knopf blau" id="wOk">Wiederherstellen</button></div>`
     );
@@ -533,7 +541,7 @@
     const triumph = haltung === 'triumph' || stufe >= 5;
     let svg = $('#heldBox svg');
     // Steht genau dieser Held schon da, bleibt er stehen (neu zeichnen kostet Zeit)
-    const steckbrief = JSON.stringify([g.id, g.held.look, g.held.klasse, HK.PLAETZE.map((p) => g.ausr[p.id])]);
+    const steckbrief = JSON.stringify([schaerfe(), g.id, g.held.look, g.held.klasse, HK.PLAETZE.map((p) => g.ausr[p.id])]);
     if (!svg || (neu && svg._steckbrief !== steckbrief)) {
       $('#heldBox').innerHTML = G.held({ look: g.held.look, ausr: g.ausr, viewBox: '-205 -345 350 355', heldenKlasse: g.held.klasse });
       svg = $('#heldBox svg');
@@ -567,7 +575,7 @@
   const figurHeld = () => G.belebe($('#heldBox svg'));
   const figurBoss = () => G.belebeBoss($('#bossBox svg'));
   const schadensStufe = (leben, max) => (leben > max * 0.75 ? 0 : leben > max * 0.5 ? 1 : leben > max * 0.25 ? 2 : 3);
-  function zeichneBoss(g) {
+  function zeichneBoss(g, still) {
     const box = $('#bossBereich');
     if (!g.boss) { box.classList.add('versteckt'); $('#szene').classList.remove('kampf'); return; }
     const d = HK.BOSSE[g.boss.key], sw = HK.wert(d.schwaeche);
@@ -582,12 +590,25 @@
     f.style.transition = '';
     bossKey = g.boss.key;
     const da = $('#bossBox svg');
-    if (!da || da.dataset.key !== bossKey || figurBoss().besiegt) {
+    if (!da || da.dataset.key !== bossKey || da._schaerfe !== schaerfe() || figurBoss().besiegt) {
       $('#bossBox').innerHTML = G.boss(bossKey);
+      $('#bossBox svg')._schaerfe = schaerfe();
       HK.stift.backe($('#bossBox svg'));
     }
     figurBoss().schaden(schadensStufe(g.boss.leben, g.boss.max));
-    setTimeout(() => { if ($('#bossBox svg')) { figurBoss().bruellen(); HK.klang.ruf(bossKey, true); } }, 900);
+    if (!still) setTimeout(() => { if ($('#bossBox svg')) { figurBoss().bruellen(); HK.klang.ruf(bossKey, true); } }, 900);
+  }
+
+  // Fenster größer oder kleiner gezogen: Figuren in der neuen Größe scharf zeichnen
+  let groesseUhr = null;
+  function groesseGeaendert() {
+    clearTimeout(groesseUhr);
+    groesseUhr = setTimeout(() => {
+      if (modus !== 'stunde') return;
+      const g = gruppe();
+      zeichneHeld(g, L.glanzStufe(g.offeneStunde.punkte), true);
+      zeichneBoss(g, true);
+    }, 350);
   }
 
   let bossKey = ''; // gezeichneter Boss; beim letzten Treffer ist g.boss schon leer
@@ -612,7 +633,7 @@
     const zu = () => { clearTimeout(uhr); fuer = null; fest = false; tipp.classList.add('versteckt'); };
     const auf = (el, bleibt) => {
       clearTimeout(uhr);
-      const w = HK.wert(el.dataset.wert), app = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(), rand = innerHeight * 0.015;
+      const w = HK.wert(el.dataset.wert), app = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(), rand = hoehe() * 0.015;
       fuer = el; fest = bleibt;
       tipp.style.setProperty('--wf', w.farbe);
       tipp.innerHTML = `<h3>${G.symbol(w.id, w.farbe)}${w.name}</h3><p>${w.tipp}</p><p class="satz">„${w.satz}“</p>`;
@@ -699,7 +720,7 @@
     f.style.left = x0 + 'px';
     f.style.top = y0 + 'px';
     $('#fx').appendChild(f);
-    const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - innerHeight * 0.15;
+    const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - hoehe() * 0.15;
     const an = f.animate(
       [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${mx - x0}px,${my - y0}px) scale(1.4)` }, { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.6)` }],
       { duration: dauer, easing: 'ease-in' }
@@ -789,7 +810,7 @@
         const s = item.seltenheit;
         const platz = HK.PLAETZE.find((p) => p.id === item.slot).name;
         k.innerHTML =
-          `<h2>${titel}</h2><div class="truhe-gross" style="height:15vh">${G.truhe(gross, true, s.farbe)}</div>` +
+          `<h2>${titel}</h2><div class="truhe-gross" style="height:calc(var(--h) * 15)">${G.truhe(gross, true, s.farbe)}</div>` +
           `<div class="item-karte" style="border-color:${s.farbe}"><div class="selt" style="color:${s.id === 'gewoehnlich' ? '#777' : s.farbe}">${s.name}</div>` +
           `<div class="bild">${G.itemVorschau(item.slot, item.tier, g.held.look, g.held.klasse)}</div><h3>${esc(item.name)}</h3><p>${platz} · ${HK.bonusText(item.bonus)}</p></div>` +
           `<div class="zeile"><button class="knopf blau" id="trAn">Anlegen!</button></div>`;
@@ -826,12 +847,12 @@
       const teil = (name) => { bilder[name].classList.remove('ruht'); return bilder[name]; };
       const funkeln = (n) => {
         if (eilig) return;
-        const r = b.getBoundingClientRect(), x = r.left + ((mx - VW_BOX[0]) / VW_BOX[2]) * r.width, y = r.top + ((my - VW_BOX[1]) / VW_BOX[3]) * r.height;
+        const r = b.getBoundingClientRect(), o = v.getBoundingClientRect(), x = r.left - o.left + ((mx - VW_BOX[0]) / VW_BOX[2]) * r.width, y = r.top - o.top + ((my - VW_BOX[1]) / VW_BOX[3]) * r.height;
         const neu = (cls) => { const e = document.createElement('div'); e.className = cls; e.style.left = x + 'px'; e.style.top = y + 'px'; v.appendChild(e); return e; };
         const ring = neu('vw-ring');
         an(ring, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }], 650).then(() => ring.remove());
         for (let i = 0; i < n; i++) {
-          const e = neu('vw-stern'), a = (i / n) * 6.28 + Math.random() * 0.3, d = innerHeight * (0.25 + Math.random() * 0.35);
+          const e = neu('vw-stern'), a = (i / n) * 6.28 + Math.random() * 0.3, d = hoehe() * (0.25 + Math.random() * 0.35);
           an(e, [{ transform: 'scale(1.8)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(300deg) scale(0)` }], 700 + Math.random() * 500, 'cubic-bezier(.1,.7,.3,1)').then(() => e.remove());
         }
       };
@@ -871,20 +892,20 @@
           zeige('ohne').miene('mutig');
           const alt = teil('alt');
           HK.klang.hieb();
-          an(alt, [{ transform: 'none' }, { transform: 'translate(-14vh,-12vh) rotate(-60deg)', offset: 0.35 }, { transform: 'translate(-80vh,50vh) rotate(-400deg)' }], 750, 'ease-in').then(() => alt.remove());
+          an(alt, [{ transform: 'none' }, { transform: 'translate(calc(var(--h) * -14),calc(var(--h) * -12)) rotate(-60deg)', offset: 0.35 }, { transform: 'translate(calc(var(--h) * -80),calc(var(--h) * 50)) rotate(-400deg)' }], 750, 'ease-in').then(() => alt.remove());
         }
         await w(von >= 0 ? 500 : 100);
         // 2. Das neue Teil erscheint als leuchtender Umriss, je besser, desto länger
         v.classList.add('hell');
         const neu = teil('teil'), ms = [750, 750, 1100, 1500, 1800, 2000][auf];
         if (auf >= 2) HK.klang.licht();
-        await an(neu, [{ transform: 'translateY(-34vh) scale(.2)', opacity: 0, filter: weiss }, { transform: 'translateY(-20vh) scale(1.15)', opacity: 1, filter: weiss, offset: 0.5 }, { transform: 'translateY(-24vh) scale(1.3)', opacity: 1, filter: weiss }], ms);
+        await an(neu, [{ transform: 'translateY(calc(var(--h) * -34)) scale(.2)', opacity: 0, filter: weiss }, { transform: 'translateY(calc(var(--h) * -20)) scale(1.15)', opacity: 1, filter: weiss, offset: 0.5 }, { transform: 'translateY(calc(var(--h) * -24)) scale(1.3)', opacity: 1, filter: weiss }], ms);
         // 3. Einschlag
-        await an(neu, [{ transform: 'translateY(-24vh) scale(1.3)', filter: weiss }, { transform: 'none', filter: 'none' }], 190, 'cubic-bezier(.7,0,1,1)');
+        await an(neu, [{ transform: 'translateY(calc(var(--h) * -24)) scale(1.3)', filter: weiss }, { transform: 'none', filter: 'none' }], 190, 'cubic-bezier(.7,0,1,1)');
         if (zu) return;
         HK.klang.treffer(auf >= 3 ? 'magier' : 'ritter');
         neu.remove();
-        const f = zeige('neu'), q = innerHeight * (0.004 + auf * 0.0025);
+        const f = zeige('neu'), q = hoehe() * (0.004 + auf * 0.0025);
         funkeln(14 + auf * 5);
         if (!eilig) {
           an($('#vwBlitz'), [{ opacity: auf >= 3 ? 0.9 : 0.55 }, { opacity: 0 }], auf >= 3 ? 450 : 260);
@@ -900,9 +921,9 @@
         const feder = 'cubic-bezier(.3,1.5,.5,1)';
         her($('#vwTitel'), [{ opacity: 0, transform: 'scale(2.2)' }, { opacity: 1, transform: 'scale(1)' }], 320, feder);
         await w(450);
-        her($('#vwAlt'), [{ opacity: 0, transform: 'translateX(-20vh)' }, { opacity: 1, transform: 'none' }], 350);
+        her($('#vwAlt'), [{ opacity: 0, transform: 'translateX(calc(var(--h) * -20))' }, { opacity: 1, transform: 'none' }], 350);
         await w(250);
-        her($('#vwNeu'), [{ opacity: 0, transform: 'translateX(20vh) scale(.8)' }, { opacity: 1, transform: 'scale(1.12)' }], 400, feder);
+        her($('#vwNeu'), [{ opacity: 0, transform: 'translateX(calc(var(--h) * 20)) scale(.8)' }, { opacity: 1, transform: 'scale(1.12)' }], 400, feder);
         await w(400);
         her($('#vwZu'), [{ opacity: 0 }, { opacity: 1 }], 200);
       })();
@@ -1075,9 +1096,9 @@
     for (let i = 0; i < n; i++) {
       const e = fxTeil('splitter', x, y);
       e.style.background = farben[i % farben.length];
-      const w = (i / n) * Math.PI * 2 + Math.random() * 0.4, r = innerHeight * (0.1 + Math.random() * 0.14);
+      const w = (i / n) * Math.PI * 2 + Math.random() * 0.4, r = hoehe() * (0.1 + Math.random() * 0.14);
       e.animate(
-        [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${Math.cos(w) * r}px,${Math.sin(w) * r + innerHeight * 0.05}px) rotate(260deg) scale(0)` }],
+        [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${Math.cos(w) * r}px,${Math.sin(w) * r + hoehe() * 0.05}px) rotate(260deg) scale(0)` }],
         { duration: 550 + Math.random() * 350, easing: 'cubic-bezier(.1,.7,.4,1)' }
       ).onfinish = () => e.remove();
     }
@@ -1092,19 +1113,20 @@
   }
   function beben() {
     if (ruhig || skip) return;
-    const h = innerHeight * 0.008;
+    const h = hoehe() * 0.008;
     $('#buehne').animate([[0, 0], [-h, h], [h, -h], [-h, -h / 2], [h / 2, h / 2], [0, 0]].map(([a, b]) => ({ transform: `translate(${a}px,${b}px)` })), { duration: 320 });
   }
   function konfetti(n, um) {
     if (ruhig || skip) return;
-    const b = um ? um.getBoundingClientRect() : { left: 0, width: innerWidth };
+    const b = um ? um.getBoundingClientRect() : $('#app').getBoundingClientRect();
+    const oben = $('#app').getBoundingClientRect().top;
     const farben = ['#ffcf3a', '#ff7d5a', '#7fd6ff', '#9ce07a', '#f07cff', '#fff'];
     for (let i = 0; i < n; i++) {
-      const e = fxTeil('konfetti', b.left + Math.random() * b.width, -innerHeight * 0.04);
+      const e = fxTeil('konfetti', b.left + Math.random() * b.width, oben - hoehe() * 0.04);
       e.style.background = farben[i % farben.length];
-      const quer = (Math.random() - 0.5) * innerHeight * 0.3, dreh = 400 + Math.random() * 700;
+      const quer = (Math.random() - 0.5) * hoehe() * 0.3, dreh = 400 + Math.random() * 700;
       e.animate(
-        [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${quer}px,${innerHeight * 1.1}px) rotate(${dreh}deg) rotateX(${dreh}deg)` }],
+        [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${quer}px,${hoehe() * 1.1}px) rotate(${dreh}deg) rotateX(${dreh}deg)` }],
         { duration: 1900 + Math.random() * 1500, delay: Math.random() * 700, easing: 'cubic-bezier(.3,.2,.7,1)', fill: 'backwards' }
       ).onfinish = () => e.remove();
     }
@@ -1112,8 +1134,8 @@
   function lichtsaeule() {
     if (skip) return;
     const b = $('#heldBox').getBoundingClientRect();
-    const e = fxTeil('lichtsaeule', b.left + b.width / 2, 0);
-    e.style.height = b.bottom + 'px';
+    const oben = $('#app').getBoundingClientRect().top, e = fxTeil('lichtsaeule', b.left + b.width / 2, oben);
+    e.style.height = b.bottom - oben + 'px';
     setTimeout(() => e.remove(), 1700);
   }
 
@@ -1129,8 +1151,8 @@
   function staub(x, y, n = 5) {
     if (ruhig || skip) return;
     for (let i = 0; i < n; i++) {
-      const e = fxTeil('staub', x, y), q = (i - (n - 1) / 2) * innerHeight * 0.05;
-      e.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${q}px), calc(-50% - ${innerHeight * (0.02 + Math.random() * 0.04)}px)) scale(1.3)`, opacity: 0 }], { duration: 420 + Math.random() * 260, easing: 'ease-out', fill: 'forwards' });
+      const e = fxTeil('staub', x, y), q = (i - (n - 1) / 2) * hoehe() * 0.05;
+      e.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${q}px), calc(-50% - ${hoehe() * (0.02 + Math.random() * 0.04)}px)) scale(1.3)`, opacity: 0 }], { duration: 420 + Math.random() * 260, easing: 'ease-out', fill: 'forwards' });
       setTimeout(() => e.remove(), 750);
     }
   }
@@ -1180,7 +1202,7 @@
       await warte(750);
       los();
       f.wind(0);
-      await flug(k, ziel.x, ziel.y, 420, innerHeight * 0.06);
+      await flug(k, ziel.x, ziel.y, 420, hoehe() * 0.06);
       return { farben: [farbe, '#fff', '#7f8cff'], ring: farbe, danach };
     },
     async bogenschuetze(ziel) {
@@ -1193,9 +1215,9 @@
         if (letzter) zug.push([0.5, { ...H.los }, 'gerade'], [0.4, f.grund, 'weich']);
         danach = f.spiele(zug);
         await Promise.race([schuss, warte(1300)]);
-        const p = muendung(), y = ziel.y + (i - 1) * innerHeight * 0.06;
+        const p = muendung(), y = ziel.y + (i - 1) * hoehe() * 0.06;
         HK.klang.pfeil();
-        const fl = flug(fxTeil('pfeil', p.x, p.y, PFEIL), ziel.x, y, 300, innerHeight * 0.04, true);
+        const fl = flug(fxTeil('pfeil', p.x, p.y, PFEIL), ziel.x, y, 300, hoehe() * 0.04, true);
         if (letzter) { await fl; break; }
         fl.then(() => kleinTreffer(ziel.x, y, ['#fff', '#ffe27a'], true));
         await Promise.race([danach, warte(400)]);
@@ -1210,7 +1232,7 @@
       await warte(840);
       const p = muendung(), k = fxTeil('kugel', p.x, p.y);
       k.style.setProperty('--f', '#ffe27a');
-      k.style.setProperty('--g', '8vh');
+      k.style.setProperty('--g', 'calc(var(--h) * 8)');
       anSpitze(k);
       await warte(560);
       f.wind(0);
@@ -1228,8 +1250,8 @@
       HK.klang.laute();
       const farben = ['#ffcf3a', '#7fd6ff', '#ff9fb4', '#9ce07a', '#ffcf3a'], fluege = [];
       for (let i = 0; i < 5; i++) {
-        const p = muendung(), y = ziel.y + (i - 2) * innerHeight * 0.045;
-        fluege.push(flug(fxTeil('note', p.x, p.y, NOTE(farben[i])), ziel.x, y, 700, innerHeight * (i % 2 ? 0.2 : 0.06)).then(() => { if (i < 4) kleinTreffer(ziel.x, y, [farben[i], '#fff']); }));
+        const p = muendung(), y = ziel.y + (i - 2) * hoehe() * 0.045;
+        fluege.push(flug(fxTeil('note', p.x, p.y, NOTE(farben[i])), ziel.x, y, 700, hoehe() * (i % 2 ? 0.2 : 0.06)).then(() => { if (i < 4) kleinTreffer(ziel.x, y, [farben[i], '#fff']); }));
         await warte(170);
       }
       await Promise.all(fluege);
