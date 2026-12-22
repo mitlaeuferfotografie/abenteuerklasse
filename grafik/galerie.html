@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Heldenklasse – Grafik-Galerie</title>
-<link rel="stylesheet" href="held.css?v=23">
+<link rel="stylesheet" href="held.css?v=24">
 <style>
   body { font-family: Arial, Helvetica, sans-serif; margin: 20px; background: #f4efe4; color: #222; }
   h2 { margin: 28px 0 8px; }
@@ -36,15 +36,16 @@
 <h2>Bosse</h2>
 <div class="reihe" id="bosse"></div>
 
-<script src="../spiel/daten.js?v=23"></script>
-<script src="held.js?v=23"></script>
-<script src="boss.js?v=23"></script>
+<script src="../spiel/daten.js?v=24"></script>
+<script src="stift.js?v=24"></script>
+<script src="held.js?v=24"></script>
+<script src="boss.js?v=24"></script>
 <script>
   const G = HK.grafik;
   const kl = new URLSearchParams(location.search).get('klasse') || 'ritter';
   const KL = (HK.KLASSEN || []).find((k) => k.id === kl) || { name: 'Ritter' };
   document.getElementById('klName').textContent = KL.name;
-  document.getElementById('klassen').innerHTML = 'Klasse: ' + (HK.KLASSEN || []).map((k) => k.id === kl ? `<b>${k.name}</b>` : `<a href="?klasse=${k.id}&v=19">${k.name}</a>`).join(' · ');
+  document.getElementById('klassen').innerHTML = 'Klasse: ' + (HK.KLASSEN || []).map((k) => k.id === kl ? `<b>${k.name}</b>` : `<a href="?klasse=${k.id}">${k.name}</a>`).join(' · ');
   const look = { geschlecht: 'held', haut: 0, haar: 0 };
   const alle = (t) => ({ kopf: t, brust: t, beine: t, fuesse: t, haende: t, begleiter: t });
   const namen = ['ohne', 'Leder', 'Eisen', 'Stahl', 'Gold', 'Kristall', 'Sternenmetall'];
@@ -59,6 +60,7 @@
     glanzEl.innerHTML = G.held({ look, ausr: alle(2), pose, id: 'gl', heldenKlasse: kl });
     const svg = glanzEl.querySelector('svg');
     for (let k = 1; k <= stufe; k++) svg.classList.add('g' + k);
+    G.belebe(svg);
   }
   document.getElementById('glanzKnoepfe').innerHTML = [0, 2, 4, 6, 8, 10].map((p, i) => `<button onclick="stufe=${i};zeigeGlanz()">${p} Punkte</button>`).join('');
   zeigeGlanz();
@@ -81,5 +83,6 @@
     document.getElementById('bosse').innerHTML = Object.keys(G.bossListe || {}).map((k) => { const d = (window.HK.BOSSE || {})[k]; const w = d && HK.wert ? HK.wert(d.schwaeche) : null; return `<div class="karte gross">${G.boss(k)}<span>${d ? d.name + ', ' + d.titel + (w ? ' – Schwachstelle ' + w.name : '') : k}</span></div>`; }).join('');
   }
 </script>
+<script>document.querySelectorAll('.gross .held-svg').forEach(G.belebe); document.querySelectorAll('.boss-svg').forEach((s) => { const b = G.belebeBoss(s); s.onclick = () => b.bruellen(); });</script>
 </body>
 </html>

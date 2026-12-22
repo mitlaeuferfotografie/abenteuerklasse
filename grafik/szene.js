@@ -2,11 +2,12 @@
 (function () {
   const HK = (window.HK = window.HK || {});
   HK.grafik = HK.grafik || {};
-  const OL = '#1b1b22';
+  const { OL, f1, form, eckig, kreis, zacken, teil, linie, stein } = HK.stift;
 
   /* Ein Schauplatz je Klasse. Rechts ein dunkles Nebelfeld, das nur im Bosskampf erscheint.
      Der Held steht etwa bei x 100–600, der Boss bei x 1000–1470: Blickfang der neuen Orte liegt dazwischen. */
-  const O4 = `stroke="${OL}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+  // Hintergründe bekommen keine schwarzen Umrisse, sondern dunkel getönte: so stehen die Figuren klar davor
+  let LN = OL, O4 = '';
   const reihe = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
   // gleichmäßig wirkende, aber feste Streuung (jedes Mal dasselbe Bild)
   const streu = (i, k, max) => ((i * k * 7919 + k * 104729) % 9973) / 9973 * max;
@@ -21,20 +22,22 @@
   const ORTE = {
     // Burg bei Abendsonne
     ritter: {
-      himmel: ['#e8955a', '#f2b766', '#f6cf8e'], gestirn: [560, 300, 70, '#fff0c4'], wolken: '#fbe3b4',
-      berge: '#d99a6c', schnee: '#f6dcc0', huegel: ['#7d9a3e', '#5a7630', '#4a6328'],
+      linie: '#4f1d44', himmel: ['#e8604a', '#f07a4a', '#f7984e', '#fcb65a', '#ffd278'], gestirn: [560, 330, 92, '#fff3c0'], wolken: '#fff0cc',
+      berge: ['#c8586a', '#9c3e60'], schnee: '#ffc08a', huegel: ['#9cb23c', '#6c8f32', '#43662a', '#284020'],
       bild() {
-        let s = `<g fill="#b8724a" ${O4}><path d="M90,640 L90,450 L120,450 L120,430 L140,430 L140,450 L170,450 L170,380 L190,350 L210,380 L210,450 L280,450 L280,400 L300,400 L300,380 L320,380 L320,400 L340,400 L340,640 Z"/>`;
-        s += `<path d="M170,380 L190,330 L210,380 Z" fill="#8c3b2e"/></g>`;
-        s += `<g fill="#3b2a1a"><rect x="182" y="400" width="14" height="22" rx="7"/><rect x="300" y="430" width="12" height="18" rx="6"/><path d="M200,640 L200,560 Q225,530 250,560 L250,640 Z"/></g>`;
-        s += `<rect x="186" y="404" width="6" height="10" fill="#f0b44c"/>`;
-        return s + `<path d="M190,330 L190,296" ${O4}/><path class="fahne" d="M190,298 L232,306 L190,318 Z" fill="#a33a2e" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>`;
+        const T = (x, y, w, h) => `M${x},${y} L${x},${y - h} L${x - 7},${y - h} L${x - 7},${y - h - 20} L${x + w * 0.2},${y - h - 20} L${x + w * 0.2},${y - h - 11} L${x + w * 0.4},${y - h - 11} L${x + w * 0.4},${y - h - 20} L${x + w * 0.6},${y - h - 20} L${x + w * 0.6},${y - h - 11} L${x + w * 0.8},${y - h - 11} L${x + w * 0.8},${y - h - 20} L${x + w + 7},${y - h - 20} L${x + w + 7},${y - h} L${x + w},${y - h} L${x + w},${y}Z`;
+        let s = `<g transform="translate(470,-40) scale(1.55)"><path d="${T(210, 480, 60, 150)} ${T(-30, 480, 62, 196)} ${T(20, 480, 200, 112)} ${T(92, 480, 64, 262)}" fill="#a2566a"/>`;
+        s += `<path d="M8,480 L32,480 L32,284 L14,284Z M126,480 L156,480 L156,218 L134,218Z M250,480 L270,480 L270,330 L254,330Z M160,480 L212,480 L212,368 L176,368Z" fill="#7a3a5a"/>`;
+        s += `<path d="M84,198 L124,120 L164,198Z M-40,264 L1,196 L42,264Z" fill="#d8503c"/><path d="M124,120 L164,198 L132,198Z M1,196 L42,264 L10,264Z" fill="#a2303c"/>`;
+        s += `<g fill="#ffe08a"><path d="M112,250 q9,-14 18,0 v24 h-18Z M-8,310 q8,-12 16,0 v20 h-16Z M60,400 q8,-12 16,0 v20 h-16Z M170,400 q8,-12 16,0 v20 h-16Z M232,360 q7,-11 14,0 v18 h-14Z"/></g><path d="M96,480 V424 Q122,392 148,424 V480Z" fill="#4f1d44"/><path d="M104,480 V430 M116,480 V416 M128,480 V416 M140,480 V430 M97,446 H147" stroke="#8b5a4a" stroke-width="3"/>`;
+        s += `<path d="M124,122 V84 M1,198 V166" stroke="#4f1d44" stroke-width="4"/><path class="fahne" d="M126,84 L166,95 L126,108Z" fill="#3667cc"/><path class="fahne" d="M3,166 L36,176 L3,186Z" fill="#3667cc"/></g>`;
+        return s;
       },
     },
     // Magierturm in der Sternennacht
     magier: {
-      himmel: ['#2b2560', '#5a3f94', '#b06fa8'], gestirn: [500, 230, 62, '#f4f0ff'], wolken: '#8d6bb8',
-      berge: '#6a4a94', schnee: '#c9b0e0', huegel: ['#4a5a86', '#384670', '#2c3658'],
+      linie: '#221a4a', himmel: ['#241c58', '#3a2a7c', '#573a9c', '#7c4eb0', '#a868ba'], gestirn: [500, 240, 74, '#fdf6ff'], wolken: '#8a62c4',
+      berge: ['#5a3a94', '#40287a'], schnee: '#c9a6ee', huegel: ['#4a66a8', '#35487e', '#243260', '#161f44'],
       fern() { return reihe(46, (i) => `<circle class="${i % 4 ? '' : 'funkeln'}" cx="${streu(i, 3, 1600).toFixed(0)}" cy="${streu(i, 5, 400).toFixed(0)}" r="${(1.4 + streu(i, 7, 2.2)).toFixed(1)}" fill="#fff" style="animation-delay:${(i % 7) * 0.4}s"/>`); },
       bild() {
         let s = `<path d="M660,650 Q690,560 780,560 Q870,560 900,650 Z" fill="#54467a" ${O4}/>`;
@@ -54,11 +57,11 @@
     },
     // Lichtung mit Baumhaus
     bogenschuetze: {
-      himmel: ['#8fd0c8', '#c4e4b0', '#f2eeb4'], gestirn: [720, 210, 60, '#fffbe0'], wolken: '#eef7dc',
-      berge: '#8fbf96', schnee: null, huegel: ['#6fa04a', '#4c7f3a', '#3b672f'],
-      fern() { return reihe(17, (i) => tanne(20 + i * 98, 640 + streu(i, 3, 20), 150 + streu(i, 5, 110), '#5f9a6a', '#528a60')); },
+      linie: '#23402c', himmel: ['#54bcc0', '#7ccfbc', '#a6e0b4', '#d0eeae', '#f4f6b0'], gestirn: [560, 240, 78, '#fffde0'], wolken: '#f6fce4',
+      berge: ['#7cc094', '#58a484'], schnee: null, huegel: ['#8cc44c', '#5a9e3e', '#38742f', '#1f4a26'],
+      fern() { return reihe(17, (i) => tanne(20 + i * 98, 640 + streu(i, 3, 20), 150 + streu(i, 5, 110), '#58ac74', '#3f8c64')); },
       bild() {
-        let s = tanne(40, 700, 330, '#3f7a48', '#33673e') + tanne(570, 690, 230, '#3f7a48', '#33673e') + tanne(960, 680, 260, '#3f7a48', '#33673e');
+        let s = tanne(40, 700, 330, '#3a8a48', '#256638') + tanne(570, 690, 230, '#3a8a48', '#256638') + tanne(960, 680, 260, '#3a8a48', '#256638');
         // großer Baum mit Baumhaus
         s += `<path d="M740,700 Q768,600 756,480 L748,380 L828,380 L822,480 Q812,600 846,700 Q820,684 800,698 Q780,684 740,700 Z" fill="#8a5a36" ${O4}/><path d="M796,400 L824,400 L818,480 Q808,600 838,692 Q812,660 800,560 Z" fill="#6e4528"/>`;
         s += `<path d="M640,350 Q600,300 650,260 Q640,190 720,180 Q760,120 830,160 Q910,150 916,220 Q970,260 926,320 Q900,380 830,356 Q780,392 730,356 Q680,380 640,350 Z" fill="#5aa04a" ${O4}/>`;
@@ -75,8 +78,8 @@
     },
     // Lichttempel am Wasserfall
     heiler: {
-      himmel: ['#7fc4e8', '#c2e6ee', '#fdeecb'], gestirn: [780, 250, 78, '#fffdf0'], wolken: '#ffffff',
-      berge: '#a4c8d8', schnee: '#ffffff', huegel: ['#8fc07a', '#6aa562', '#528c50'],
+      linie: '#2c5a72', himmel: ['#4aa8e4', '#74c2ee', '#a0daf4', '#ceeef4', '#fff4d4'], gestirn: [810, 260, 100, '#fffdf0'], wolken: '#ffffff',
+      berge: ['#8cbcdc', '#6498c4'], schnee: '#ffffff', huegel: ['#a4d874', '#6cb85e', '#3f8c50', '#24603e'],
       bild() {
         let s = `<path d="M560,650 L590,470 L640,420 L700,440 L700,660 Z" fill="#8fa8b4" ${O4}/><path d="M612,446 Q606,540 600,664 L652,664 Q648,540 650,430 Z" fill="#dff4fc"/><path class="wasser" d="M620,450 L614,660 M634,442 L632,660 M644,440 L644,660" stroke="#8fd0ee" stroke-width="4" stroke-dasharray="26 18" fill="none"/>`;
         s += `<ellipse cx="630" cy="668" rx="74" ry="14" fill="#a8dcf0" ${O4}/>`;
@@ -87,27 +90,27 @@
         s += `<path d="M708,444 L708,424 L912,424 L912,444 Z" fill="#f2ead8" ${O4}/><path d="M698,424 L810,350 L922,424 Z" fill="#fffaf0" ${O4}/>`;
         s += `<path d="M810,412 C784,396 790,372 810,384 C830,372 836,396 810,412 Z" fill="#ff7d94" ${O4}/>`;
         s += `<g class="strahlen" stroke="#fff3b0" stroke-width="7" stroke-linecap="round" opacity=".8"><path d="M810,332 L810,300 M764,346 L748,318 M856,346 L872,318"/></g>`;
-        s += reihe(12, (i) => `<g transform="translate(${470 + i * 48},${720 + streu(i, 3, 40)})"><path d="M0,0 L0,18" stroke="#3f7a48" stroke-width="3"/><circle r="7" fill="${['#ff9fb4', '#ffffff', '#ffd86a'][i % 3]}" stroke="${OL}" stroke-width="2.5"/><circle r="2.5" fill="#e0a82c"/></g>`);
+        s += reihe(12, (i) => `<g transform="translate(${470 + i * 48},${720 + streu(i, 3, 40)})"><path d="M0,0 L0,18" stroke="#3f7a48" stroke-width="3"/><circle r="7" fill="${['#ff9fb4', '#ffffff', '#ffd86a'][i % 3]}" stroke="${LN}" stroke-width="2.5"/><circle r="2.5" fill="#e0a82c"/></g>`);
         return s;
       },
     },
     // Dorffest vor der Taverne
     barde: {
-      himmel: ['#3b3a78', '#b0608a', '#f7a868'], gestirn: [520, 330, 64, '#ffe0b0'], wolken: '#d98a98',
-      berge: '#8a5684', schnee: null, huegel: ['#7a8a4a', '#5e6e3c', '#4c5a32'],
+      linie: '#3a1c3a', himmel: ['#3c2f7c', '#743c8c', '#b44c86', '#ea6c72', '#ffa662'], gestirn: [500, 350, 80, '#ffe6b0'], wolken: '#f08a90',
+      berge: ['#8c3f80', '#682c6c'], schnee: null, huegel: ['#8c9a40', '#667a34', '#465a2c', '#2a3c22'],
       bild() {
         let s = `<path d="M640,680 L640,440 L920,440 L920,680 Z" fill="#f2dcb4" ${O4}/>`;
         s += `<path d="M640,560 L920,560 M700,440 L700,560 M860,440 L860,560 M780,440 L780,560 M640,560 L700,440 M920,560 L860,440" stroke="#6e4528" stroke-width="12" fill="none"/><rect x="640" y="440" width="280" height="240" fill="none" ${O4}/>`;
         s += `<path d="M612,446 L668,320 L892,320 L948,446 Z" fill="#a8452e" ${O4}/><path d="M630,414 L930,414 M646,380 L914,380 M660,348 L900,348" stroke="#7e2f20" stroke-width="5"/>`;
         s += `<path d="M842,322 L842,270 L878,270 L878,322 Z" fill="#8a7a70" ${O4}/><g class="rauchwolke" fill="#f0dcd8" opacity=".6"><circle cx="862" cy="244" r="14"/><circle cx="876" cy="220" r="18"/></g>`;
-        s += `<g fill="#ffd86a" ${O4}><rect x="712" y="474" width="52" height="56"/><rect x="796" y="474" width="52" height="56"/><rect x="664" y="592" width="56" height="50"/><rect x="842" y="592" width="56" height="50"/></g><path d="M738,474 L738,530 M822,474 L822,530 M692,592 L692,642 M870,592 L870,642" stroke="${OL}" stroke-width="4"/>`;
+        s += `<g fill="#ffd86a" ${O4}><rect x="712" y="474" width="52" height="56"/><rect x="796" y="474" width="52" height="56"/><rect x="664" y="592" width="56" height="50"/><rect x="842" y="592" width="56" height="50"/></g><path d="M738,474 L738,530 M822,474 L822,530 M692,592 L692,642 M870,592 L870,642" stroke="${LN}" stroke-width="4"/>`;
         s += `<path d="M748,680 L748,604 Q780,572 812,604 L812,680 Z" fill="#6e4528" ${O4}/><circle cx="800" cy="644" r="4" fill="#ffd86a"/>`;
         // Schild mit Note
-        s += `<path d="M920,470 L972,470 M960,470 L960,486" ${O4}/><rect x="934" y="486" width="52" height="46" rx="6" fill="#c4935a" ${O4}/><path d="M954,520 L954,498 L970,494 L970,516" fill="none" ${O4}/><circle cx="950" cy="520" r="5" fill="${OL}"/><circle cx="966" cy="516" r="5" fill="${OL}"/>`;
+        s += `<path d="M920,470 L972,470 M960,470 L960,486" ${O4}/><rect x="934" y="486" width="52" height="46" rx="6" fill="#c4935a" ${O4}/><path d="M954,520 L954,498 L970,494 L970,516" fill="none" ${O4}/><circle cx="950" cy="520" r="5" fill="${LN}"/><circle cx="966" cy="516" r="5" fill="${LN}"/>`;
         // Lichterkette
-        s += `<path d="M0,250 Q300,380 660,336 M900,336 Q1240,390 1600,250" fill="none" stroke="${OL}" stroke-width="4"/>`;
+        s += `<path d="M0,250 Q300,380 660,336 M900,336 Q1240,390 1600,250" fill="none" stroke="${LN}" stroke-width="4"/>`;
         const farben = ['#ffcf3a', '#ff7d5a', '#7fd6ff', '#9ce07a'];
-        const lampe = (x, y, i) => `<g class="funkeln" style="animation-duration:3s;animation-delay:-${i * 0.7}s"><circle cx="${x}" cy="${y + 14}" r="24" fill="${farben[i % 4]}" opacity=".3"/></g><circle cx="${x}" cy="${y + 14}" r="12" fill="${farben[i % 4]}" stroke="${OL}" stroke-width="3.5"/>`;
+        const lampe = (x, y, i) => `<g class="funkeln" style="animation-duration:3s;animation-delay:-${i * 0.7}s"><circle cx="${x}" cy="${y + 14}" r="24" fill="${farben[i % 4]}" opacity=".3"/></g><circle cx="${x}" cy="${y + 14}" r="12" fill="${farben[i % 4]}" stroke="${LN}" stroke-width="3.5"/>`;
         s += reihe(6, (i) => { const t = (i + 0.5) / 6, u = 1 - t; return lampe((2 * u * t * 300 + t * t * 660).toFixed(0), +(u * u * 250 + 2 * u * t * 380 + t * t * 336).toFixed(0), i); });
         s += reihe(6, (i) => { const t = (i + 0.5) / 6, u = 1 - t; return lampe((u * u * 900 + 2 * u * t * 1240 + t * t * 1600).toFixed(0), +(u * u * 336 + 2 * u * t * 390 + t * t * 250).toFixed(0), i + 1); });
         // Fass
@@ -119,33 +122,36 @@
 
   HK.grafik.szene = function (klasse, id = 'hk') {
     const o = ORTE[klasse] || ORTE.ritter;
-    const [gx, gy, gr, gf] = o.gestirn;
+    const [gx, gy, gr, gf] = o.gestirn, H = o.huegel;
+    LN = o.linie; O4 = `stroke="${LN}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"`;
     let s = `<svg class="szene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">`;
-    s += `<defs><linearGradient id="${id}-himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.himmel[0]}"/><stop offset=".45" stop-color="${o.himmel[1]}"/><stop offset=".8" stop-color="${o.himmel[2]}"/></linearGradient>`;
-    s += `<radialGradient id="${id}-sonne"><stop offset="0" stop-color="${gf}"/><stop offset=".4" stop-color="${gf}" stop-opacity=".7"/><stop offset="1" stop-color="${gf}" stop-opacity="0"/></radialGradient>`;
-    s += `<linearGradient id="${id}-dunkel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1840" stop-opacity="0"/><stop offset=".35" stop-color="#2a1840" stop-opacity=".55"/><stop offset="1" stop-color="#1a0e2a" stop-opacity=".85"/></linearGradient></defs>`;
-    s += `<rect width="1600" height="900" fill="url(#${id}-himmel)"/>`;
-    s += `<circle cx="${gx}" cy="${gy}" r="${gr * 2.7}" fill="url(#${id}-sonne)"/><circle cx="${gx}" cy="${gy}" r="${gr}" fill="${gf}"/>`;
-    s += `<g class="wolke" fill="${o.wolken}"><ellipse cx="200" cy="150" rx="110" ry="28"/><ellipse cx="270" cy="128" rx="70" ry="26"/><ellipse cx="760" cy="210" rx="90" ry="20"/><ellipse cx="1180" cy="120" rx="120" ry="26"/><ellipse cx="1250" cy="100" rx="60" ry="22"/></g>`;
-    // ferne Berge
-    s += `<path d="M0,560 L140,420 L250,500 L400,360 L560,500 L700,420 L860,520 L1000,400 L1160,520 L1320,430 L1480,520 L1600,460 L1600,680 L0,680 Z" fill="${o.berge}"/>`;
-    if (o.schnee) s += `<path d="M400,360 L440,400 L420,404 L400,388 L380,410 L362,398 Z M1000,400 L1036,436 L1000,430 L980,446 L968,428 Z" fill="${o.schnee}"/>`;
+    s += `<defs><linearGradient id="${id}-dunkel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1840" stop-opacity="0"/><stop offset=".45" stop-color="#2a1840" stop-opacity=".3"/><stop offset="1" stop-color="#1a0e2a" stop-opacity=".6"/></linearGradient></defs>`;
+    // Himmel in harten Farbringen um Sonne oder Mond
+    s += `<rect width="1600" height="900" fill="${o.himmel[0]}"/>` + o.himmel.slice(1).map((f, i) => `<ellipse cx="${gx}" cy="${gy + 220}" rx="${1180 - i * 230}" ry="${640 - i * 118}" fill="${f}"/>`).join('');
+    s += `<circle cx="${gx}" cy="${gy}" r="${gr * 1.32}" fill="${gf}" opacity=".35"/><circle cx="${gx}" cy="${gy}" r="${gr}" fill="${gf}"/>`;
+    const wolke = (x, y, k) => `<g transform="translate(${x},${y}) scale(${k})"><path d="${form([[-150, 20, 1], [-120, -8], [-84, -10], [-58, -44], [-8, -50], [28, -28], [70, -36], [104, -8], [150, 20, 1]])}" fill="${o.wolken}"/><path d="${form([[-150, 20, 1], [-90, 6], [-40, 10], [20, 0], [80, 8], [150, 20, 1]])}" fill="${o.himmel[2]}" opacity=".45"/></g>`;
+    s += `<g class="wolke" opacity=".85">${wolke(210, 170, 1)}${wolke(1000, 130, 0.8)}${wolke(1370, 200, 1.1)}${wolke(760, 80, 0.55)}</g>`;
+    // Berge mit harter Schattenseite
+    const G1 = [[0, 540], [130, 410], [230, 500], [390, 340], [540, 500], [690, 420], [850, 520], [1010, 370], [1150, 510], [1310, 400], [1470, 510], [1600, 430]];
+    s += `<path d="${eckig([...G1, [1600, 720], [0, 720]])}" fill="${o.berge[0]}"/><path d="` + [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]].map(([i, j]) => eckig([G1[i], G1[j], [G1[j][0], 720], [G1[i][0] + 60, 720], [G1[i][0] + 14, G1[i][1] + 110], [G1[i][0] + 34, G1[i][1] + 60]])).join(' ') + `" fill="${o.berge[1]}"/>`;
+    if (o.schnee) s += `<path d="${[3, 7, 9].map((i) => { const [x, y] = G1[i]; return eckig([[x, y], [x + 32, y + 34], [x + 16, y + 32], [x + 4, y + 56], [x - 14, y + 36], [x - 38, y + 40]]); }).join(' ')}" fill="${o.schnee}"/>`;
     if (o.fern) s += o.fern();
     if (o === ORTE.ritter) s += o.bild();
-    s += `<path d="M0,660 Q300,560 640,640 Q980,560 1300,630 Q1460,600 1600,620 L1600,900 L0,900 Z" fill="${o.huegel[0]}"/>`;
+    s += `<path d="M0,660 Q300,560 640,640 Q980,560 1300,630 Q1460,600 1600,620 L1600,900 L0,900 Z" fill="${H[0]}"/><path d="M330,604 Q520,612 640,640 Q800,604 930,596 Q760,650 700,700 L420,700 Q470,640 330,604Z M1130,594 Q1240,608 1300,630 Q1400,606 1480,604 Q1380,650 1350,700 L1190,700 Q1220,640 1130,594Z" fill="${H[1]}" opacity=".55"/>`;
     if (o !== ORTE.ritter) s += o.bild();
-    s += `<path d="M0,760 Q380,700 760,740 Q1180,690 1600,730 L1600,900 L0,900 Z" fill="${o.huegel[1]}"/>`;
-    s += `<path d="M0,850 Q500,820 900,840 Q1300,820 1600,840 L1600,900 L0,900 Z" fill="${o.huegel[2]}"/>`;
-    // Lichtkante auf den Hügeln und Gras im Vordergrund geben Tiefe
-    s += `<path d="M0,760 Q380,700 760,740 Q1180,690 1600,730" fill="none" stroke="#fff" stroke-width="5" opacity=".16"/><path d="M0,850 Q500,820 900,840 Q1300,820 1600,840" fill="none" stroke="#fff" stroke-width="5" opacity=".13"/>`;
-    s += `<g stroke-linecap="round" fill="none" stroke-width="5">` + reihe(34, (i) => {
-      const x = (i * 48 + streu(i, 3, 30)).toFixed(0), y = (i % 3 ? 856 + streu(i, 5, 40) : 772 + streu(i, 5, 40)).toFixed(0), h = 14 + streu(i, 7, 14);
-      return `<path d="M${x},${y} q-3,${(-h * 0.6).toFixed(0)} -10,${(-h).toFixed(0)} m10,${h.toFixed(0)} q0,${(-h * 0.8).toFixed(0)} 2,${(-h * 1.3).toFixed(0)} m-2,${(h * 1.3).toFixed(0)} q4,${(-h * 0.6).toFixed(0)} 12,${(-h * 0.9).toFixed(0)}" stroke="${i % 3 ? o.huegel[1] : o.huegel[0]}"/>`;
-    }) + `</g>`;
-    // Bossseite: Nebel und Felsen
+    s += `<path d="M0,760 Q380,700 760,740 Q1180,690 1600,730 L1600,900 L0,900 Z" fill="${H[1]}"/><path d="M0,760 Q380,700 760,740 Q1180,690 1600,730 L1600,742 Q1180,704 760,754 Q380,714 0,774Z" fill="${H[0]}"/>`;
+    s += `<path d="${form([[0, 822, 1], [240, 806], [620, 822], [1000, 802], [1600, 816, 1], [1600, 900, 1], [0, 900, 1]])}" fill="${H[2]}" opacity=".6"/>`;
+    s += `<path d="M0,858 Q500,832 900,852 Q1300,832 1600,850 L1600,900 L0,900 Z" fill="${H[2]}"/>`;
+    s += reihe(40, (i) => {
+      const x = Math.round(i * 41 + streu(i, 3, 26)), vorn = i % 2, y = Math.round((vorn ? 866 : 756) + streu(i, 5, vorn ? 26 : 40)), h = 18 + streu(i, 7, 14);
+      return `<path d="${eckig([[x - 14, y], [x - 19, y - h * 0.7], [x - 5, y - h * 0.3], [x + 1, y - h], [x + 7, y - h * 0.3], [x + 20, y - h * 0.62], [x + 14, y]])}" fill="${vorn ? H[3] : H[2]}"/>`;
+    });
+    // Dunkle Büsche rahmen das Bild vorn ein
+    s += `<path d="${form([[-40, 900, 1], [-40, 800, 1], [0, 786], [34, 806], [70, 800], [96, 834], [140, 842], [156, 872], [206, 900, 1]])} ${form([[1640, 900, 1], [1640, 790, 1], [1590, 778], [1556, 804], [1520, 804], [1500, 836], [1452, 846], [1440, 874], [1400, 900, 1]])}" fill="${H[3]}"/>`;
+    // Bossseite: Felsen und leichter Nebel, der den Boss nicht verschluckt
     s += `<g class="bossnebel"><rect x="700" y="0" width="900" height="900" fill="url(#${id}-dunkel)"/>`;
-    s += `<path d="M1180,760 L1210,640 L1280,600 L1360,630 L1420,580 L1500,620 L1560,700 L1600,690 L1600,780 Z" fill="#3a2a4a" ${O4}/>`;
-    s += `<g class="nebel" fill="#7a5aa0" opacity=".45"><ellipse cx="1200" cy="760" rx="260" ry="40"/><ellipse cx="1450" cy="720" rx="200" ry="34"/></g></g>`;
+    s += `<path d="${eckig([[1150, 764], [1184, 640], [1262, 596], [1330, 640], [1400, 560], [1486, 604], [1540, 690], [1620, 660], [1620, 790]])}" fill="#54386a"/><path d="${eckig([[1262, 596], [1330, 640], [1322, 770], [1280, 770]])} ${eckig([[1400, 560], [1486, 604], [1540, 690], [1530, 780], [1440, 780], [1424, 650]])}" fill="#3a2450"/><path d="${eckig([[1184, 640], [1262, 596], [1240, 640], [1200, 668]])} ${eckig([[1340, 632], [1400, 560], [1396, 620], [1360, 656]])}" fill="#7a5690"/>`;
+    s += `<g class="nebel" fill="#b89ad8" opacity=".32"><path d="${form([[960, 784, 1], [1080, 758], [1240, 764], [1400, 744], [1640, 764, 1], [1640, 800, 1], [1300, 796], [1100, 800]])}"/></g></g>`;
     return s + `</svg>`;
   };
 
@@ -166,26 +172,25 @@
 
   /* Truhe: groesse 'klein'|'gross', offen true/false, glanz = Rahmenfarbe der Seltenheit */
   HK.grafik.truhe = function (gross, offen, glanz) {
-    const holz = gross ? '#7a3f22' : '#8b5a33', band = gross ? '#e0b23c' : '#8a8f9b';
+    const h = gross ? { l: '#c86a3a', m: '#8e3f26', s: '#5a2320' } : { l: '#c98a50', m: '#94592f', s: '#5f3420' }, m = gross ? { l: '#ffe98a', m: '#f3b52f', s: '#bf7420' } : { l: '#d8dde8', m: '#8c93a3', s: '#5d6475' };
+    const band = (x, y, hh) => teil(eckig([[x, y], [x + 13, y], [x + 13, y + hh], [x, y + hh]]), m.m, [[eckig([[x + 7, y - 2], [x + 16, y - 2], [x + 16, y + hh + 2], [x + 7, y + hh + 2]]), m.s]], 4.5);
     let s = `<svg class="truhe-svg" viewBox="-80 -110 160 130" xmlns="http://www.w3.org/2000/svg">`;
-    if (offen) s += `<g class="truhe-licht"><path d="M-50,-40 L-90,-110 L90,-110 L50,-40 Z" fill="${glanz || '#fff3b0'}" opacity=".55"/></g>`;
-    s += `<ellipse cx="0" cy="12" rx="66" ry="7" fill="#000" opacity=".3"/>`;
-    s += `<path class="o" d="M-60,-40 L60,-40 L56,10 L-56,10 Z" fill="${holz}"/>`;
-    s += `<path d="M-56,-20 L56,-20" stroke="#000" stroke-width="2" opacity=".25"/>`;
-    s += `<rect class="o" x="-44" y="-40" width="12" height="50" fill="${band}"/><rect class="o" x="32" y="-40" width="12" height="50" fill="${band}"/>`;
-    if (offen) {
-      s += `<path class="o" d="M-60,-40 L-56,-86 Q0,-104 56,-86 L60,-40 Q0,-56 -60,-40 Z" fill="${holz}" transform="translate(0,-16) rotate(-8 0 -40)"/>`;
-      s += `<ellipse cx="0" cy="-40" rx="56" ry="8" fill="#2a1408"/>`;
-    } else {
-      s += `<path class="o" d="M-60,-40 Q-60,-82 0,-84 Q60,-82 60,-40 Z" fill="${holz}"/>`;
-      s += `<path class="o" d="M-44,-40 Q-44,-76 -32,-80 L-32,-40 Z M44,-40 Q44,-76 32,-80 L32,-40 Z" fill="${band}"/>`;
-      s += `<rect class="o" x="-10" y="-50" width="20" height="22" rx="3" fill="${band}"/><circle cx="0" cy="-42" r="3.5" fill="${OL}"/>`;
-    }
+    if (offen) s += `<g class="truhe-licht"><path d="M-44,-36 L-96,-110 L-52,-110 L-20,-36Z M-14,-36 L-30,-110 L30,-110 L14,-36Z M20,-36 L52,-110 L96,-110 L44,-36Z" fill="${glanz || '#fff3b0'}" opacity=".6"/><path d="M-50,-36 L-76,-110 L76,-110 L50,-36Z" fill="${glanz || '#fff3b0'}" opacity=".35"/></g>`;
+    s += `<ellipse cx="0" cy="13" rx="66" ry="7" fill="${OL}" opacity=".4"/>`;
+    if (offen) s += teil(form([[-62, -40, 1], [-60, -78], [-30, -92], [30, -92], [60, -78], [62, -40, 1]]), h.s, [[form([[-50, -40, 1], [-48, -70], [0, -82], [48, -70], [50, -40, 1]]), '#2a1014']], 6);
+    s += teil(eckig([[-62, -40], [62, -40], [57, 11], [-57, 11]]), h.m, [[eckig([[24, -46], [70, -46], [70, 16], [14, 16]]), h.s], [eckig([[-58, -36], [16, -36], [14, -30], [-57, -30]]), h.l]], 6) + linie('M-59,-16 L59,-16', 2.6, h.s);
+    if (offen) s += teil(kreis(0, -40, 56, 8), '#ffe98a', [[kreis(0, -36, 50, 6), '#f3b52f']], 5);
+    s += band(-47, -40, 50) + band(34, -40, 50);
+    if (!offen) s += teil(form([[-63, -38, 1], [-61, -66], [-36, -86], [0, -90], [36, -86], [61, -66], [63, -38, 1]]), h.m, [[form([[18, -100], [70, -90], [70, -30], [30, -30], [36, -64]]), h.s], [form([[-52, -58], [-34, -78], [-6, -82], [-30, -68], [-46, -46]]), h.l]], 6) + teil(eckig([[-47, -80], [-34, -86], [-34, -38], [-47, -38]]), m.m, [], 4.5) + teil(eckig([[34, -86], [47, -80], [47, -38], [34, -38]]), m.s, [], 4.5) + linie('M-62,-38 L62,-38', 5);
+    s += teil(form([[-13, -52, 1], [13, -52, 1], [12, -30], [0, -20, 1], [-12, -30]]), m.l, [[eckig([[2, -60], [20, -60], [20, -10], [0, -10]]), m.s]], 5) + (gross ? stein(0, -38, 7) : `<circle cx="0" cy="-40" r="4" fill="${OL}"/><path d="M0,-40 V-30" stroke="${OL}" stroke-width="4"/>`);
     return s + `</svg>`;
   };
 
   /* Wappen für den Ruhebildschirm */
   HK.grafik.wappen = function () {
-    return `<svg viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg"><path class="o" d="M100,12 L184,40 Q186,150 100,216 Q14,150 16,40 Z" fill="#2f55a8" style="stroke-width:6"/><path d="M100,30 L166,52 Q166,140 100,194 Z" fill="#203d7e"/><path class="o" d="M96,44 L104,44 L106,160 L100,172 L94,160 Z" fill="#e8f1fb" style="stroke-width:4"/><rect class="o" x="66" y="150" width="68" height="12" rx="4" fill="#e0b23c" style="stroke-width:4"/><rect class="o" x="94" y="162" width="12" height="26" fill="#3b2a1a" style="stroke-width:4"/><circle class="o" cx="100" cy="194" r="8" fill="#e0b23c" style="stroke-width:4"/><path class="o" d="M54,86 L64,66 L74,86 Z M126,86 L136,66 L146,86 Z" fill="#ffcf5a" style="stroke-width:3"/></svg>`;
+    const g = { l: '#ffe98a', m: '#f3b52f', s: '#bf7420' };
+    return `<svg viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">` + teil(form([[100, 10, 1], [142, 32], [186, 38, 1], [184, 112], [156, 172], [100, 218, 1], [44, 172], [16, 112], [14, 38, 1], [58, 32]]), g.m, [[eckig([[100, 0], [200, 0], [200, 230], [100, 230]]), g.s]], 9) +
+      teil(form([[100, 28, 1], [138, 46], [172, 52, 1], [170, 110], [146, 160], [100, 198, 1], [54, 160], [30, 110], [28, 52, 1], [62, 46]]), '#3667cc', [[eckig([[100, 0], [200, 0], [200, 230], [100, 230]]), '#1f408f'], [form([[36, 58], [60, 54], [52, 100], [64, 140], [42, 110]]), '#74a0f2']], 5) +
+      `<g transform="translate(100,152) scale(.88)">${HK.grafik.waffe(3, 'ritter').replace(/<\/?svg[^>]*>/g, '')}</g></svg>`;
   };
 })();
