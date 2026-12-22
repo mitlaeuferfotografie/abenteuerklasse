@@ -570,12 +570,14 @@
     f.style.width = (g.boss.leben / g.boss.max) * 100 + '%';
     void f.offsetWidth;
     f.style.transition = '';
-    $('#bossBox').innerHTML = G.boss(g.boss.key);
+    bossKey = g.boss.key;
+    $('#bossBox').innerHTML = G.boss(bossKey);
     figurBoss().schaden(schadensStufe(g.boss.leben, g.boss.max));
     HK.stift.backe($('#bossBox svg'));
-    setTimeout(() => $('#bossBox svg') && figurBoss().bruellen(), 900);
+    setTimeout(() => { if ($('#bossBox svg')) { figurBoss().bruellen(); HK.klang.ruf(bossKey, true); } }, 900);
   }
 
+  let bossKey = ''; // gezeichneter Boss; beim letzten Treffer ist g.boss schon leer
   let ereignisJetzt = null;
   function zeichneEreignis(id) {
     ereignisJetzt = HK.EREIGNISSE.find((e) => e.id === id) || null;
@@ -712,7 +714,7 @@
         HK.klang.treffer();
         const boss = G.belebeBoss($('.boss-svg', bk));
         HK.stift.backe($('.boss-svg', bk));
-        setTimeout(() => boss.bruellen(), 700);
+        setTimeout(() => { boss.bruellen(); HK.klang.ruf(b.key); }, 700);
         $('#bkHinweis', k).classList.add('versteckt');
         setTimeout(() => $('#bkWeiter', k).classList.remove('versteckt'), 900);
       };
@@ -741,7 +743,7 @@
           modalZu();
           zeichneHeld(g, 0, true);
           neuStarten($('#heldBox svg'), 'blitz');
-          HK.klang.punkt('mut');
+          HK.klang.anlegen();
           res(item);
         };
       };
@@ -939,7 +941,7 @@
     return () => (an = false);
   }
   const fuss = () => heldPunkt(figurHeld().pose.x, 0);
-  const kleinTreffer = (x, y, farben) => { figurBoss().treffer(false); stern(x, y, 9); splitter(x, y, farben, 6); };
+  const kleinTreffer = (x, y, farben, ton) => { if (ton) HK.klang.einschlag(); figurBoss().treffer(false); stern(x, y, 9); splitter(x, y, farben, 6); };
 
   /* Jede Klasse kämpft auf ihre Art. "danach" ist die Rückkehr des Helden in seine Grundhaltung. */
   const ANGRIFF = {
@@ -952,7 +954,7 @@
         [0.42, H.ausholen, 'weich', f.setzeMiene('grimm')],
         [0.12, { ...H.ausholen, hy: H.ausholen.hy + 4 }, 'gerade'],
         [0.3, { ...H.sprung, x: x * 0.7, y: -42 }, 'aus', () => { f.setzeMiene('schrei')(); f.wisch(true); const p = fuss(); staub(p.x, p.y); }],
-        [0.13, { ...H.schlag, x }, 'ein'],
+        [0.13, { ...H.schlag, x }, 'ein', () => HK.klang.hieb()],
         [0.12, { ...H.nach, x: x + 6 }, 'aus', hieb],
         [0.34, { ...H.nach, x: x + 6 }, 'gerade', () => { f.wisch(false); const p = fuss(); staub(p.x, p.y, 7); }],
         [0.3, { ...H.zurueck, x: x * 0.4, y: -44 }, 'aus', f.setzeMiene('mutig')],
@@ -995,7 +997,7 @@
         HK.klang.pfeil();
         const fl = flug(fxTeil('pfeil', p.x, p.y, PFEIL), ziel.x, y, 300, innerHeight * 0.04, true);
         if (letzter) { await fl; break; }
-        fl.then(() => kleinTreffer(ziel.x, y, ['#fff', '#ffe27a']));
+        fl.then(() => kleinTreffer(ziel.x, y, ['#fff', '#ffe27a'], true));
         await Promise.race([danach, warte(400)]);
       }
       return { farben: ['#fff', '#ffe27a', '#9ce07a'], danach };
@@ -1042,15 +1044,16 @@
     const kl = ANGRIFF[g.held.klasse] ? g.held.klasse : 'ritter';
     const ziel = { x: b.left + b.width * 0.5, y: b.top + b.height * 0.5, links: b.left + b.width * 0.25, unten: b.bottom };
     zeichneHeld(g, stufe);
+    setTimeout(() => HK.klang.ruf(bossKey), 300);
     await figurBoss().bruellen();
     const art = await ANGRIFF[kl](ziel, g.ausr.haende);
-    treffer(schaden, b, art);
+    treffer(schaden, b, { ...art, klasse: kl });
     figurBoss().schaden(stand);
     await Promise.race([art.danach, warte(2600)]);
     await warte(250);
   }
   function treffer(schaden, b, art) {
-    HK.klang.treffer();
+    HK.klang.treffer(art.klasse);
     if (!skip) HK.stift.uhr.halt(0.09); // Wucht: alles hält einen Wimpernschlag an
     figurBoss().treffer(true);
     const x = b.left + b.width * 0.5, y = b.top + b.height * 0.45;
@@ -1095,7 +1098,7 @@
   async function sieg(g, key) {
     const d = HK.BOSSE[key];
     const weg = $('#bossBox svg') ? figurBoss().besiegen() : null;
-    if (weg && !skip) { beben(); await Promise.race([weg, warte(2200)]); }
+    if (weg && !skip) { HK.klang.ende(key); beben(); await Promise.race([weg, warte(2200)]); }
     HK.klang.sieg();
     zeichneHeld(g, 5, false, 'triumph');
     konfetti(90);
