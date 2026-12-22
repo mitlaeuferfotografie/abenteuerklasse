@@ -406,3 +406,25 @@ input[type=range] { width: 30vh; }
 #rsHer { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); z-index: 30; margin: 0; white-space: nowrap; }
 #rsHer.fertig { animation: hk-her 1.8s ease-in-out infinite; }
 @keyframes hk-her { 50% { transform: translateX(-50%) scale(1.07); } }
+
+/* Verwandlung beim Anlegen */
+#verw { position: absolute; inset: 0; z-index: 65; overflow: hidden; background: radial-gradient(circle at 50% 55%, #4b3a86, #150e2a 75%); color: #fff6dc; }
+.vw-strahl { position: absolute; left: 50%; top: 56%; width: 80vmax; height: 80vmax; margin: -40vmax; background: repeating-conic-gradient(var(--f) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000, transparent 70%); mask: radial-gradient(circle, #000, transparent 70%); opacity: 0; transition: opacity .4s; will-change: transform; animation: hk-vw-dreh 40s linear infinite; }
+#verw.hell .vw-strahl { opacity: .55; }
+@keyframes hk-vw-dreh { from { transform: scale(1.8); } to { transform: scale(1.8) rotate(1turn); } }
+#vwBuehne { position: absolute; left: 50%; margin-left: -34.5vh; bottom: 7vh; width: 69vh; height: 70vh; }
+#vwBuehne svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#vwTitel { position: absolute; z-index: 3; top: 2.5vh; left: 0; right: 0; text-align: center; font-family: var(--titel); font-size: 6.6vh; line-height: 1.1; text-shadow: 0 .5vh 0 #17121f; }
+#vwTitel small { display: block; font-family: var(--text); font-weight: 800; font-size: 3.4vh; color: color-mix(in srgb, var(--f) 65%, #fff); }
+.vw-karte { position: absolute; z-index: 2; bottom: 33vh; width: 24vh; padding: 1.2vh; text-align: center; background: linear-gradient(#fffdf4, #f6e4b8); color: #17121f; border: .5vh solid #17121f; border-radius: 2vh; font-weight: 800; font-size: 2.5vh; line-height: 1.1; }
+.vw-karte small { display: block; font-size: 2.2vh; font-weight: 600; }
+.vw-karte .bild { height: 17vh; margin-bottom: .6vh; }
+.vw-karte .bild svg { width: 100%; height: 100%; }
+#vwAlt { left: 3vw; }
+#vwAlt .bild { filter: grayscale(.7); }
+#vwNeu { right: 4vw; border-color: var(--f); box-shadow: 0 0 4vh var(--f); }
+#vwBlitz { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+#vwZu { position: absolute; right: 3vh; bottom: 3vh; z-index: 5; margin: 0; }
+.vw-stern { position: absolute; width: 2.4vh; height: 2.4vh; background: var(--f); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.vw-ring { position: absolute; width: 20vh; height: 20vh; margin: -10vh; border: 1.2vh solid var(--f); border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .vw-strahl { animation: none; } }

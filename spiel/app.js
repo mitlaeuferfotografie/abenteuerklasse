@@ -135,6 +135,7 @@
 
   function sperren() {
     modalZu();
+    $('#verw').classList.add('versteckt');
     undoWeg();
     modus = 'ruhe';
     aktivId = null;
@@ -769,6 +770,7 @@
   /* ---------- Truhe ---------- */
   function truheOeffnen(g, gross, titel) {
     return new Promise((res) => {
+      const vorher = { ...g.ausr };
       const item = L.truheZiehen(g, gross);
       speichern();
       if (!item) { res(null); return; }
@@ -786,11 +788,111 @@
         $('#trAn', k).onclick = () => {
           modalZu();
           zeichneHeld(g, 0, true);
-          neuStarten($('#heldBox svg'), 'blitz');
-          HK.klang.anlegen();
-          res(item);
+          verwandlung(g, vorher, item).then(() => { neuStarten($('#heldBox svg'), 'blitz'); res(item); });
         };
       };
+    });
+  }
+
+  /* ---------- Verwandlung: das alte Teil fliegt weg, das neue schlägt ein ---------- */
+  const VW_BOX = [-205, -345, 350, 355]; // Bildausschnitt des Helden
+  function verwandlung(g, vorher, item) {
+    return new Promise((res) => {
+      const v = $('#verw'), b = $('#vwBuehne'), slot = item.slot, auf = item.tier, von = vorher[slot], look = g.held.look, kl = g.held.klasse;
+      const farbe = auf === 3 ? '#ffcf3a' : item.seltenheit.farbe, [mx, my] = G.teilMitte(slot, kl);
+      let eilig = ruhig, zu = false, wecken = null;
+      const laufend = new Set();
+      const w = (ms) => (eilig || zu ? Promise.resolve() : new Promise((r) => { wecken = r; setTimeout(r, ms); }));
+      const an = (e, bilder, ms, kurve = 'ease-out') => {
+        const a = e.animate(bilder, { duration: ms, easing: kurve, fill: 'both' });
+        laufend.add(a); a.finished.catch(() => {}).then(() => laufend.delete(a));
+        if (eilig) a.finish();
+        return Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + 250))]);
+      };
+      const zeige = (ausr) => {
+        b.innerHTML = G.held({ look, ausr, viewBox: VW_BOX.join(' '), heldenKlasse: kl });
+        const s = $('svg', b), f = G.belebe(s);
+        HK.stift.backe(s);
+        return f;
+      };
+      const teil = (t) => {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        s.setAttribute('viewBox', VW_BOX.join(' '));
+        s.innerHTML = G.einzelteil(slot, t, look, kl);
+        s.style.transformOrigin = `${((mx - VW_BOX[0]) / VW_BOX[2]) * 100}% ${((my - VW_BOX[1]) / VW_BOX[3]) * 100}%`;
+        b.appendChild(s);
+        HK.stift.backe(s);
+        return s;
+      };
+      const funkeln = (n) => {
+        if (eilig) return;
+        const r = b.getBoundingClientRect(), x = r.left + ((mx - VW_BOX[0]) / VW_BOX[2]) * r.width, y = r.top + ((my - VW_BOX[1]) / VW_BOX[3]) * r.height;
+        const neu = (cls) => { const e = document.createElement('div'); e.className = cls; e.style.left = x + 'px'; e.style.top = y + 'px'; v.appendChild(e); return e; };
+        const ring = neu('vw-ring');
+        an(ring, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }], 650).then(() => ring.remove());
+        for (let i = 0; i < n; i++) {
+          const e = neu('vw-stern'), a = (i / n) * 6.28 + Math.random() * 0.3, d = innerHeight * (0.25 + Math.random() * 0.35);
+          an(e, [{ transform: 'scale(1.8)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(300deg) scale(0)` }], 700 + Math.random() * 500, 'cubic-bezier(.1,.7,.3,1)').then(() => e.remove());
+        }
+      };
+      const karte = (t, wort) => `<div class="bild">${t < 0 ? '' : G.itemVorschau(slot, t, look, kl)}</div><small>${wort}</small>${t < 0 ? 'noch nichts' : esc(HK.item(slot, t, kl).name)}`;
+      const setKomplett = auf >= HK.SET.stufe && HK.SET.plaetze.includes(slot) && HK.SET.plaetze.every((s) => g.ausr[s] >= HK.SET.stufe);
+      v.style.setProperty('--f', farbe);
+      $('#vwTitel').innerHTML = `<small>${setKomplett ? HK.SET.name + ' komplett!' : item.seltenheit.name}</small>${esc(item.name)}!`;
+      $('#vwAlt').innerHTML = karte(von, 'Vorher');
+      $('#vwNeu').innerHTML = karte(auf, 'Jetzt');
+      const spaeter = [$('#vwTitel'), $('#vwAlt'), $('#vwNeu'), $('#vwZu')];
+      spaeter.forEach((e) => { e.getAnimations().forEach((a) => a.cancel()); e.style.visibility = 'hidden'; });
+      const her = (e, bilder, ms, kurve) => { e.style.visibility = ''; return an(e, bilder, ms, kurve); };
+      v.classList.remove('versteckt', 'hell');
+      // Wer nicht warten möchte, tippt: alles springt zum Ergebnis
+      v.onpointerdown = (e) => { if (e.target.closest('#vwZu')) return; eilig = true; laufend.forEach((a) => a.finish()); if (wecken) wecken(); };
+      $('#vwZu').onclick = () => { zu = true; v.classList.add('versteckt'); v.querySelectorAll('.vw-stern,.vw-ring').forEach((e) => e.remove()); b.innerHTML = ''; res(); };
+
+      (async () => {
+        const weiss = 'brightness(0) invert(1)';
+        zeige(vorher);
+        await w(650);
+        // 1. Das alte Teil fliegt weg
+        const ohne = { ...vorher, [slot]: -1 };
+        if (von >= 0) {
+          zeige(ohne).miene('mutig');
+          const alt = teil(von);
+          HK.klang.hieb();
+          an(alt, [{ transform: 'none' }, { transform: 'translate(-14vh,-12vh) rotate(-60deg)', offset: 0.35 }, { transform: 'translate(-80vh,50vh) rotate(-400deg)' }], 750, 'ease-in').then(() => alt.remove());
+        }
+        await w(von >= 0 ? 500 : 100);
+        // 2. Das neue Teil erscheint als leuchtender Umriss, je besser, desto länger
+        v.classList.add('hell');
+        const neu = teil(auf), ms = [750, 750, 1100, 1500, 1800, 2000][auf];
+        if (auf >= 2) HK.klang.licht();
+        await an(neu, [{ transform: 'translateY(-34vh) scale(.2)', opacity: 0, filter: weiss }, { transform: 'translateY(-20vh) scale(1.15)', opacity: 1, filter: weiss, offset: 0.5 }, { transform: 'translateY(-24vh) scale(1.3)', opacity: 1, filter: weiss }], ms);
+        // 3. Einschlag
+        await an(neu, [{ transform: 'translateY(-24vh) scale(1.3)', filter: weiss }, { transform: 'none', filter: 'none' }], 190, 'cubic-bezier(.7,0,1,1)');
+        if (zu) return;
+        HK.klang.treffer(auf >= 3 ? 'magier' : 'ritter');
+        const f = zeige(g.ausr), q = innerHeight * (0.004 + auf * 0.0025);
+        funkeln(14 + auf * 5);
+        if (!eilig) {
+          an($('#vwBlitz'), [{ opacity: auf >= 3 ? 0.9 : 0.55 }, { opacity: 0 }], auf >= 3 ? 450 : 260);
+          an(b, [[0, 0], [-q, q], [q, -q], [-q, -q / 2], [q / 2, q / 2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px,${y}px)` })), 340);
+        }
+        HK.klang.anlegen();
+        await w(330);
+        if (zu) return;
+        // 4. Jubel, danach Vorher und Jetzt nebeneinander
+        f.miene('froh');
+        f.haltung('jubel');
+        if (auf >= 3) HK.klang.fanfare(); else HK.klang.krone();
+        const feder = 'cubic-bezier(.3,1.5,.5,1)';
+        her($('#vwTitel'), [{ opacity: 0, transform: 'scale(2.2)' }, { opacity: 1, transform: 'scale(1)' }], 320, feder);
+        await w(450);
+        her($('#vwAlt'), [{ opacity: 0, transform: 'translateX(-20vh)' }, { opacity: 1, transform: 'none' }], 350);
+        await w(250);
+        her($('#vwNeu'), [{ opacity: 0, transform: 'translateX(20vh) scale(.8)' }, { opacity: 1, transform: 'scale(1.12)' }], 400, feder);
+        await w(400);
+        her($('#vwZu'), [{ opacity: 0 }, { opacity: 1 }], 200);
+      })();
     });
   }
 

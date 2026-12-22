@@ -29,6 +29,6 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 | `spiel/app.js` | Ablauf und Bedienung |
 | `spiel/klang.js` | Klänge abspielen (standardmäßig aus) |
 | `ton/` | kurze echte Aufnahmen, alle gemeinfrei |
-| `grafik/held.js` | Ritter als Puppe aus Ebenen, 6 Plätze × 6 Stufen, zwei Posen |
+| `grafik/held.js` | die fünf Heldenklassen mit Gelenken, 6 Plätze × 6 Stufen, jede Stufe mit eigenem Umriss |
 | `grafik/boss.js`, `grafik/szene.js` | Boss, Hintergrund, Symbole (austauschbar) |
 | `grafik/galerie.html` | alle Grafiken und Glanzstufen zum Anschauen |
