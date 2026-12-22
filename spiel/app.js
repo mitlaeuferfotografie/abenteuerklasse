@@ -156,6 +156,7 @@
     $('#ruhe').classList.remove('versteckt');
     $('#rueckschau').classList.add('versteckt');
     $('#rsHer').classList.add('versteckt');
+    vorschauWeg();
     $('#banner').classList.add('versteckt');
     $('#lehrerRand').classList.add('versteckt');
     $('#szene').classList.remove('kampf');
@@ -226,7 +227,7 @@
       : `<p>Noch keine Gruppe angelegt. Lege mit „Neue Gruppe“ den ersten Helden an.</p>`;
     const k = modal(
       `<h2>Welche Gruppe ist jetzt dran?</h2>${liste}<div class="zeile">` +
-      `<button class="knopf blau" data-x="neu">+ Neue Gruppe</button>${Z.gruppen.length ? '<button class="knopf zweit" data-x="ausr">Ausrüstung</button>' : ''}<button class="knopf zweit" data-x="einst">Einstellungen</button>` +
+      `<button class="knopf blau" data-x="neu">+ Neue Gruppe</button>${Z.gruppen.length ? '<button class="knopf zweit" data-x="ausr">Ausrüstung</button><button class="knopf zweit" data-x="buch">Heldenbuch</button>' : ''}<button class="knopf zweit" data-x="einst">Einstellungen</button>` +
       `<button class="knopf zweit" data-x="voll">Vollbild</button><button class="knopf zweit" data-x="sperren">Sperren</button></div>`
     );
     k.onclick = (e) => {
@@ -234,7 +235,8 @@
       if (!b || !k.contains(b)) return;
       if (b.dataset.id) stundeStarten(b.dataset.id);
       else if (b.dataset.x === 'neu') gruppeFormular();
-      else if (b.dataset.x === 'ausr') ausruestungWahl();
+      else if (b.dataset.x === 'ausr') gruppenWahl('Wessen Ausrüstung?', ausruestungKammer);
+      else if (b.dataset.x === 'buch') gruppenWahl('Wessen Heldenbuch?', (g) => heldenbuch(g, lehrerMenue));
       else if (b.dataset.x === 'einst') einstellungen();
       else if (b.dataset.x === 'voll') { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); }
       else if (b.dataset.x === 'sperren') sperren();
@@ -258,21 +260,21 @@
     };
   }
 
-  /* ---------- Ausrüstungskammer ---------- */
-  function ausruestungWahl() {
-    if (Z.gruppen.length === 1) return ausruestungKammer(Z.gruppen[0]);
+  function gruppenWahl(titel, dann) {
+    if (Z.gruppen.length === 1) return dann(Z.gruppen[0]);
     const k = modal(
-      `<h2>Wessen Ausrüstung?</h2>${gruppenKarten(() => '')}` +
+      `<h2>${titel}</h2>${gruppenKarten(() => '')}` +
       `<div class="zeile"><button class="knopf zweit" data-x="zurueck">Zurück</button></div>`
     );
     k.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b || !k.contains(b)) return;
-      if (b.dataset.id) ausruestungKammer(Z.gruppen.find((g) => g.id === b.dataset.id));
+      if (b.dataset.id) dann(Z.gruppen.find((g) => g.id === b.dataset.id));
       else lehrerMenue();
     };
   }
 
+  /* ---------- Ausrüstungskammer ---------- */
   const kurzBonus = (b) => (b.art === 'wert' ? `+1 ${HK.wert(b.wert).name}` : b.art === 'schaden' ? `+${b.n} Schaden` : 'Truhenglück');
   function ausruestungKammer(g) {
     if (g.offeneStunde) {
@@ -328,6 +330,80 @@
     };
     zeichne();
   }
+
+  /* ---------- Heldenbuch: Sammelalbum einer Gruppe ---------- */
+  const BUCH = `<svg viewBox="0 0 64 64"><g stroke="#17121f" stroke-width="3.4" stroke-linejoin="round"><path d="M32,16 Q20,8 6,12 V50 Q20,46 32,54 Q44,46 58,50 V12 Q44,8 32,16Z" fill="#b5482f"/><path d="M32,17 Q22,11 11,14 V45 Q22,42 32,49 Q42,42 53,45 V14 Q42,11 32,17Z" fill="#fff6dc"/><path d="M32,17 V49" fill="none"/></g><path d="M21,20 l2.6,5.4 5.9,.8 -4.3,4.1 1.1,5.9 -5.3,-2.8 -5.3,2.8 1.1,-5.9 -4.3,-4.1 5.9,-.8Z" fill="#ffc53a" stroke="#17121f" stroke-width="2"/><path d="M38,24 L48,22 M38,31 L48,29 M38,38 L48,36" stroke="#a08a66" stroke-width="3" stroke-linecap="round"/></svg>`;
+  function heldenbuch(g, zu, neu = {}) {
+    const kl = g.held.klasse, siege = L.besiegteBosse(g), neuTeile = neu.teile || [];
+    const ruestung = HK.PLAETZE.filter((p) => p.id !== 'begleiter');
+    const da = {};
+    HK.PLAETZE.forEach((p) => { da[p.id] = L.gefunden(g, p.id); });
+    const seiten = {
+      bosse: { name: 'Bosse', n: siege.length, von: HK.BOSS_POOL.length },
+      ausr: { name: 'Ausrüstung', n: ruestung.reduce((a, p) => a + da[p.id].length, 0), von: ruestung.length * 6 },
+      tiere: { name: 'Begleiter', n: da.begleiter.length, von: 6 },
+    };
+    let seite = neu.boss ? 'bosse' : neuTeile.length && neuTeile.every((i) => i.slot === 'begleiter') ? 'tiere' : neuTeile.length ? 'ausr' : 'bosse';
+    const teil = (slot, t) => {
+      const hat = da[slot].includes(t), frisch = neuTeile.some((i) => i.slot === slot && i.tier === t);
+      return `<button class="buch-teil${slot === 'haende' && kl !== 'barde' ? ' lang' : ''}${hat ? '' : ' schatten'}${frisch ? ' neu' : ''}" data-slot="${slot}" data-t="${t}" style="--selt:${HK.SELTENHEIT[t].farbe}" aria-label="${hat ? esc(HK.item(slot, t, kl).name) : 'Noch nicht gefunden'}">${G.itemVorschau(slot, t, g.held.look, kl)}</button>`;
+    };
+    const inhalt = {
+      bosse: () => `<div class="buch-karten">${HK.BOSS_POOL.map((key) => {
+        const d = HK.BOSSE[key], hat = siege.includes(key), jetzt = g.boss && g.boss.key === key;
+        return `<div class="buch-karte${hat ? '' : ' schatten'}${neu.boss === key ? ' neu' : ''}"><div class="bild">${G.boss(key)}</div><b>${hat || jetzt ? d.name : '???'}</b><small>${jetzt ? 'Kämpft gerade gegen euch' : hat ? d.titel : 'Noch nicht besiegt'}</small></div>`;
+      }).join('')}</div>`,
+      ausr: () => `<div class="buch-reihen">${ruestung.map((p) => `<span>${p.name}</span>${[0, 1, 2, 3, 4, 5].map((t) => teil(p.id, t)).join('')}`).join('')}</div>`,
+      tiere: () => `<div class="buch-karten">${[0, 1, 2, 3, 4, 5].map((t) => {
+        const hat = da.begleiter.includes(t), it = HK.item('begleiter', t, kl);
+        return `<div class="buch-karte${hat ? '' : ' schatten'}${neuTeile.some((i) => i.slot === 'begleiter' && i.tier === t) ? ' neu' : ''}"><div class="bild">${G.itemVorschau('begleiter', t, g.held.look, kl)}</div><b>${hat ? it.name : '???'}</b><small>${hat ? it.seltenheit.name : 'Noch nicht gefunden'}</small></div>`;
+      }).join('')}</div>`,
+    };
+    const fuss = () => {
+      const s = seiten[seite], frueher = Math.min(HK.BOSS_POOL.length, g.bosseBesiegt) - siege.length;
+      if (s.n >= s.von) return 'Seite komplett! Ihr habt alles gefunden.';
+      if (seite === 'bosse') return frueher > 0 ? `Dazu ${frueher === 1 ? 'kommt 1 Sieg' : `kommen ${frueher} Siege`} von früher.` : 'Wer verbirgt sich wohl in den Schatten?';
+      return seite === 'ausr' ? 'Tippt auf ein Teil, um mehr zu erfahren.' : 'Wer begleitet euch als Nächstes?';
+    };
+    const zeichne = () => {
+      const k = modal(
+        `<div class="buch"><div class="buch-kopf"><h2>Heldenbuch<small>${esc(g.held.name)}</small></h2><div class="buch-reiter">` +
+        Object.entries(seiten).map(([id, s]) => `<button class="${id === seite ? 'an' : ''}" data-seite="${id}">${s.name}<small>${s.n} von ${s.von}</small></button>`).join('') +
+        `</div></div><div class="buch-seite">${inhalt[seite]()}</div>` +
+        `<div class="buch-fuss"><p id="buchInfo">${fuss()}</p><button class="knopf blau" data-x="zu">Zuklappen</button></div></div>`
+      );
+      k.onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b || !k.contains(b)) return;
+        if (b.dataset.seite) { if (b.dataset.seite !== seite) { seite = b.dataset.seite; HK.klang.klick(); zeichne(); } }
+        else if (b.dataset.slot) {
+          const it = HK.item(b.dataset.slot, +b.dataset.t, kl), hat = !b.classList.contains('schatten');
+          k.querySelectorAll('.buch-teil').forEach((x) => x.classList.toggle('an', x === b));
+          $('#buchInfo', k).innerHTML = hat ? `<b>${esc(it.name)}</b> · ${it.seltenheit.name} · ${HK.bonusText(it.bonus)}` : `Noch nicht gefunden · ${it.seltenheit.name}`;
+        } else if (b.dataset.x === 'zu') zu();
+      };
+    };
+    zeichne();
+  }
+
+  /* ---------- Vorschau am Stundenende: ein Grund, sich aufs nächste Mal zu freuen ---------- */
+  function vorschauZeigen(g, bossBesiegt) {
+    const v = $('#vorschau');
+    let text = '', bild = '';
+    if (bossBesiegt) {
+      bild = `<div class="schatten">${G.boss(L.naechsterBoss(g))}</div>`;
+      speichern();
+      text = 'Wer kommt wohl als Nächstes?';
+    } else if (g.boss && g.boss.leben <= R.grundMax) text = `${HK.BOSSE[g.boss.key].name} ist fast besiegt!`;
+    else if (g.level < R.levelMax) {
+      const n = Math.max(1, L.levelKosten(g.level, g.stunden) - g.xp);
+      const allesDa = HK.PLAETZE.every((p) => L.gefunden(g, p.id).length === 6); // dann ist keine Truhe mehr zu erwarten
+      text = `Noch ${n} ${n === 1 ? 'Punkt' : 'Punkte'} bis ${allesDa ? `Level ${g.level + 1}` : 'zur nächsten Truhe'}`;
+    }
+    v.innerHTML = (text ? `<p>${text}</p>` : '') + bild;
+    v.classList.remove('versteckt');
+  }
+  function vorschauWeg() { $('#vorschau').classList.add('versteckt'); $('#vorschau').innerHTML = ''; $('#buchKnopf').classList.add('versteckt'); }
 
   /* ---------- Neue Gruppe ---------- */
   function gruppeFormular() {
@@ -767,8 +843,8 @@
   /* ---------- Boss-Enthüllung ---------- */
   function bossEnthuellung(g) {
     return new Promise((res) => {
-      const zurueck = g.bosseBesiegt > 0;
       const b = L.neuerBoss(g);
+      const zurueck = L.besiegteBosse(g).includes(b.key);
       speichern();
       const d = HK.BOSSE[b.key], sw = HK.wert(d.schwaeche);
       HK.klang.dunkel();
@@ -803,7 +879,7 @@
       speichern();
       if (!item) { res(null); return; }
       if (skip) { zeichneHeld(g, 0, true); res(item); return; }
-      const zeigeVerwandlung = verwandlungVorbereiten(g, vorher, item); // zeichnet schon, während die Truhe zu sehen ist
+      const zeigeVerwandlung = item.sammel ? null : verwandlungVorbereiten(g, vorher, item); // zeichnet schon, während die Truhe zu sehen ist
       const k = modal(`<h2>${titel}</h2><div class="truhe-gross zu" id="tr">${G.truhe(gross, false)}</div><p>Tippe auf die Truhe!</p>`);
       $('#tr', k).onclick = () => {
         HK.klang.truhe();
@@ -813,9 +889,10 @@
           `<h2>${titel}</h2><div class="truhe-gross" style="height:calc(var(--h) * 15)">${G.truhe(gross, true, s.farbe)}</div>` +
           `<div class="item-karte" style="border-color:${s.farbe}"><div class="selt" style="color:${s.id === 'gewoehnlich' ? '#777' : s.farbe}">${s.name}</div>` +
           `<div class="bild">${G.itemVorschau(item.slot, item.tier, g.held.look, g.held.klasse)}</div><h3>${esc(item.name)}</h3><p>${platz} · ${HK.bonusText(item.bonus)}</p></div>` +
-          `<div class="zeile"><button class="knopf blau" id="trAn">Anlegen!</button></div>`;
+          `<div class="zeile"><button class="knopf blau" id="trAn">${item.sammel ? 'Ab ins Heldenbuch!' : 'Anlegen!'}</button></div>`;
         $('#trAn', k).onclick = () => {
           modalZu();
+          if (item.sammel) { res(item); return; }
           zeigeVerwandlung().then(() => { neuStarten($('#heldBox'), 'blitz'); res(item); });
         };
       };
@@ -1054,8 +1131,15 @@
     $('#rsFuss').innerHTML = `<div class="rs-text">${neu.length ? `<div class="rs-neu">Neu: ${neu.map((i) => esc(i.name)).join(', ')}</div>` : ''}<div class="code">Heldencode: <b>${L.heldencode(g)}</b></div></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
     skip = false;
     $('#rsHer').classList.add('fertig');
+    vorschauZeigen(g, res.bossBesiegt);
+    const buch = $('#buchKnopf');
+    buch.innerHTML = BUCH + '<span>Buch</span>';
+    buch.classList.toggle('neu', neu.length > 0 || res.bossBesiegt);
+    buch.classList.remove('versteckt');
+    buch.onclick = () => { HK.klang.klick(); buch.classList.remove('neu'); heldenbuch(g, modalZu, { teile: neu, boss: res.bossBesiegt ? res.bossKey : null }); };
     const wahl = await new Promise((r) => { $('#rsFuss').onclick = (e) => { const b = e.target.closest('button'); if (b) r(b.dataset.x); }; });
     panel.classList.add('versteckt');
+    vorschauWeg();
     $('#buehne').classList.remove('mit-leiste');
     $('#rsHer').classList.add('versteckt');
     return wahl;

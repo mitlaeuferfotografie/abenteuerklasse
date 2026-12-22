@@ -786,7 +786,7 @@
   const AUSSCHNITT = { kopf: '-122 -345 224 206', brust: '-82 -148 172 118', beine: '-72 -100 144 110', fuesse: '-78 -62 160 76' };
   HK.grafik.itemVorschau = function (slot, tier, look, kl) {
     if (slot === 'haende') return HK.grafik.waffe(tier, kl);
-    if (slot === 'begleiter') return `<svg viewBox="${tier >= 4 ? '-100 -175 200 185' : '-80 -112 146 122'}" xmlns="http://www.w3.org/2000/svg">${begleiter(tier)}</svg>`;
+    if (slot === 'begleiter') return `<svg viewBox="${tier >= 4 ? '-112 -198 224 208' : '-80 -112 146 122'}" xmlns="http://www.w3.org/2000/svg">${begleiter(tier)}</svg>`;
     if (slot === 'brust' && tier >= 0) return `<svg viewBox="${['-85 -165 170 135', '-105 -182 200 157', '-120 -216 230 196', '-150 -245 290 225', '-150 -245 280 225', '-150 -305 300 285'][tier]}" xmlns="http://www.w3.org/2000/svg">${HK.grafik.einzelteil('brust', tier, look, kl || 'ritter')}</svg>`;
     const ausr = { kopf: -1, brust: -1, beine: -1, fuesse: -1, haende: -2, begleiter: -1 };
     ausr[slot] = tier;

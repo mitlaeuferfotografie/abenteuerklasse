@@ -77,6 +77,7 @@
         g.xp = g.level >= R.levelMax ? k2 : Math.min(g.xp - k, k2 - 1);
       }
     }
+    const siege = L.besiegteBosse(g);
     let bossBesiegt = false, extraTruhe = false, bossKey = null;
     if (g.boss) {
       bossKey = g.boss.key;
@@ -85,6 +86,7 @@
         bossBesiegt = true;
         extraTruhe = (Date.now() - g.boss.start) / 864e5 < R.extraTruheTage;
         g.bosseBesiegt += 1;
+        if (!siege.includes(bossKey)) siege.push(bossKey);
         g.boss = null;
       }
     }
@@ -92,12 +94,32 @@
   };
 
   /* ---------- Boss ---------- */
-  L.neuerBoss = function (g, key) {
-    if (!key) {
-      let offen = HK.BOSS_POOL.filter((k) => !(g.bossReihe || []).includes(k));
-      if (!offen.length) { g.bossReihe = []; offen = HK.BOSS_POOL.slice(); }
-      key = offen[Math.floor(Math.random() * offen.length)];
+  // Welche Bosse die Gruppe schon besiegt hat (Heldenbuch). Ältere Spielstände: aus der Reihenfolge der Bosse abgeleitet.
+  L.besiegteBosse = function (g) {
+    if (!g.besiegt) {
+      g.besiegt = g.bosseBesiegt >= HK.BOSS_POOL.length
+        ? HK.BOSS_POOL.slice()
+        : [...new Set(g.bossReihe || [])].filter((k) => HK.BOSS_POOL.includes(k) && !(g.boss && g.boss.key === k));
     }
+    return g.besiegt;
+  };
+  // Legt schon am Stundenende fest, wer als Nächstes kommt, damit sein Schatten zu sehen ist
+  L.naechsterBoss = function (g) {
+    if (!HK.BOSS_POOL.includes(g.naechster)) {
+      const reihe = g.bossReihe || [];
+      let offen = HK.BOSS_POOL.filter((k) => !reihe.includes(k));
+      if (!offen.length) {
+        g.bossReihe = [];
+        offen = HK.BOSS_POOL.filter((k) => k !== reihe[reihe.length - 1]); // nicht zweimal hintereinander derselbe
+        if (!offen.length) offen = HK.BOSS_POOL.slice();
+      }
+      g.naechster = offen[Math.floor(Math.random() * offen.length)];
+    }
+    return g.naechster;
+  };
+  L.neuerBoss = function (g, key) {
+    if (!key) key = L.naechsterBoss(g);
+    delete g.naechster;
     g.bossReihe = (g.bossReihe || []).concat(key);
     const max = L.bossLeben(g.stunden);
     g.boss = { key, leben: max, max, start: Date.now() };
@@ -119,6 +141,16 @@
     return [...set].sort((a, b) => a - b);
   };
 
+  // Alles Beste ist gefunden: Dann bringen Truhen die übersprungenen Teile fürs Heldenbuch (sie werden nicht angelegt)
+  L.sammelstueck = function (g) {
+    const fehlt = [];
+    HK.PLAETZE.forEach((pl) => { const da = L.gefunden(g, pl.id); for (let t = 0; t < 6; t++) if (!da.includes(t)) fehlt.push([pl.id, t]); });
+    if (!fehlt.length) return null;
+    const [slot, tier] = fehlt[Math.floor(Math.random() * fehlt.length)];
+    g.besitz.push(`${slot}-${tier}`);
+    return { ...HK.item(slot, tier, g.held.klasse), sammel: true };
+  };
+
   L.truheZiehen = function (g, gross) {
     const glueck = g.glueck;
     g.glueck = false;
@@ -128,7 +160,7 @@
       HK.PLAETZE.map((pl) => ({ slot: pl.id, tier: Math.max(L.besteStufe(g, pl.id) + 1, mindest) })).filter((k) => k.tier <= grenze && k.tier <= 5);
     let k = kandidaten(maxT);
     if (!k.length) k = kandidaten(5);
-    if (!k.length) return null;
+    if (!k.length) return L.sammelstueck(g);
     const wahl = k[Math.floor(Math.random() * k.length)];
     // Glückssprung: mit Truhen-Boni wahrscheinlicher
     const truhenBoni = HK.PLAETZE.filter((pl) => g.ausr[pl.id] >= 0 && (HK.item(pl.id, g.ausr[pl.id], g.held.klasse).bonus || {}).art === 'truhe').length;
@@ -172,6 +204,7 @@
 
   /* ---------- Heldencode ---------- */
   // 25 Zeichen (Crockford-Base32, ohne I, L, O, U). Enthält alles außer den Namen.
+  // Version 3 kennt auch die besiegten Bosse; Codes der Versionen 1 und 2 lassen sich weiter laden.
   const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   const EPOCHE = Date.UTC(2026, 0, 1);
   const ALLE_ITEMS = [];
@@ -184,21 +217,23 @@
   L.heldencode = function (g) {
     const b = [];
     const lk = g.held.look;
-    schreib(b, 2, 3);
+    schreib(b, 3, 3);
     schreib(b, Math.max(0, HK.KLASSEN.findIndex((k) => k.id === g.held.klasse)), 3);
     schreib(b, lk.geschlecht === 'heldin' ? 1 : 0, 1);
     schreib(b, lk.haut, 2);
     schreib(b, lk.haar, 2);
     schreib(b, g.level, 6);
-    schreib(b, Math.min(511, g.xp), 9);
+    schreib(b, Math.min(255, g.xp), 8);
     schreib(b, g.stunden - 1, 5);
     HK.PLAETZE.forEach((pl) => schreib(b, g.ausr[pl.id] + 1, 3));
     ALLE_ITEMS.forEach((k) => b.push(g.besitz.includes(k) ? 1 : 0));
     const bi = g.boss ? HK.BOSS_POOL.indexOf(g.boss.key) : 7;
     schreib(b, bi < 0 ? 7 : bi, 3);
     schreib(b, g.boss ? Math.min(1023, g.boss.leben) : 0, 10);
-    schreib(b, g.boss ? Math.max(0, Math.floor((g.boss.start - EPOCHE) / 864e5)) % 4096 : 0, 12);
+    schreib(b, g.boss ? Math.max(0, Math.floor((g.boss.start - EPOCHE) / 864e5)) % 128 : 0, 7);
     schreib(b, Math.min(63, g.bosseBesiegt), 6);
+    const siege = L.besiegteBosse(g);
+    for (let i = 0; i < 6; i++) b.push(siege.includes(HK.BOSS_POOL[i]) ? 1 : 0);
     schreib(b, g.glueck ? 1 : 0, 1);
     schreib(b, pruef(b), 8);
     while (b.length % 5) b.push(0);
@@ -218,15 +253,22 @@
     }
     const pos = { i: 0 };
     const version = lies(b, pos, 3);
-    if (version !== 1 && version !== 2) throw new Error('Diesen Heldencode kennt die App nicht.');
-    const klasse = version === 2 ? (HK.KLASSEN[lies(b, pos, 3)] || HK.KLASSEN[0]).id : 'ritter';
+    if (version < 1 || version > 3) throw new Error('Diesen Heldencode kennt die App nicht.');
+    const klasse = version >= 2 ? (HK.KLASSEN[lies(b, pos, 3)] || HK.KLASSEN[0]).id : 'ritter';
     const look = { geschlecht: lies(b, pos, 1) ? 'heldin' : 'held', haut: lies(b, pos, 2) % 3, haar: lies(b, pos, 2) };
-    const level = lies(b, pos, 6), xp = lies(b, pos, 9), stunden = lies(b, pos, 5) + 1;
+    const level = lies(b, pos, 6), xp = lies(b, pos, version === 3 ? 8 : 9), stunden = lies(b, pos, 5) + 1;
     const ausr = {};
     HK.PLAETZE.forEach((pl) => { ausr[pl.id] = Math.min(5, lies(b, pos, 3) - 1); });
     const besitz = ALLE_ITEMS.filter(() => b[pos.i++] === 1);
-    const bi = lies(b, pos, 3), leben = lies(b, pos, 10), tage = lies(b, pos, 12);
-    const besiegt = lies(b, pos, 6), glueck = lies(b, pos, 1) === 1;
+    const bi = lies(b, pos, 3), leben = lies(b, pos, 10);
+    let tage = lies(b, pos, version === 3 ? 7 : 12);
+    if (version === 3) { // nur der Tag innerhalb von 128 Tagen steht im Code: der letzte passende Tag bis heute gilt
+      const heute = Math.floor((Date.now() - EPOCHE) / 864e5);
+      tage = heute - ((((heute - tage) % 128) + 128) % 128);
+    }
+    const besiegt = lies(b, pos, 6);
+    const siege = version === 3 ? [0, 1, 2, 3, 4, 5].filter(() => b[pos.i++] === 1).map((i) => HK.BOSS_POOL[i]).filter(Boolean) : null;
+    const glueck = lies(b, pos, 1) === 1;
     const nutz = pos.i;
     const sum = lies(b, pos, 8);
     if (sum !== pruef(b.slice(0, nutz))) throw new Error('Der Heldencode ist nicht vollständig richtig. Bitte noch einmal genau abtippen.');
@@ -236,6 +278,9 @@
       const max = L.bossLeben(stunden);
       g.boss = { key: HK.BOSS_POOL[bi], leben: Math.min(leben, max), max, start: EPOCHE + tage * 864e5 };
     }
+    if (siege) g.besiegt = siege;
+    g.bossReihe = (siege && siege.length < HK.BOSS_POOL.length ? siege.slice() : []).filter((k) => !g.boss || k !== g.boss.key);
+    if (g.boss) g.bossReihe.push(g.boss.key);
     return g;
   };
 })();

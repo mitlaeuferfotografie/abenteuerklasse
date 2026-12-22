@@ -468,3 +468,44 @@ input[type=range] { width: calc(var(--h) * 30); }
 :root[data-format="4:3"] .rs-neu { max-width: calc(var(--h) * 47); font-size: calc(var(--h) * 1.9); }
 #rueckschau.fertig h2 { display: none; }
 :root[data-format="4:3"] .rs-gross.klein { max-width: calc(var(--h) * 38); }
+
+/* ---------- Heldenbuch ---------- */
+.buch { width: calc(var(--h) * 150); max-width: calc(var(--b) * 92 - var(--h) * 10); text-align: left; }
+.buch-kopf { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 2); }
+.buch-kopf h2 { margin: 0; line-height: 1; }
+.buch-kopf h2 small { display: block; font-family: var(--text); font-size: calc(var(--h) * 2.2); font-weight: normal; color: #5a4a3a; margin-top: calc(var(--h) * .6); }
+.buch-reiter { display: flex; gap: calc(var(--h) * 1); flex: none; }
+.buch-reiter button { font-size: calc(var(--h) * 2.6); font-weight: bold; padding: calc(var(--h) * .8) calc(var(--h) * 2); border: calc(var(--h) * .4) solid #17121f; border-radius: calc(var(--h) * 1.4); background: #fff; color: #17121f; line-height: 1.1; }
+.buch-reiter small { display: block; font-size: calc(var(--h) * 1.8); font-weight: normal; color: #5a4a3a; }
+.buch-reiter .an { background: #2f55a8; color: #fff; }
+.buch-reiter .an small { color: #d8e4ff; }
+.buch-seite { height: calc(var(--h) * 60); margin: calc(var(--h) * 1.6) 0 calc(var(--h) * 1.2); }
+.buch-karten { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(var(--h) * 1.4); height: 100%; }
+.buch-karte { display: flex; flex-direction: column; align-items: center; min-height: 0; background: #fff; border: calc(var(--h) * .45) solid #17121f; border-radius: calc(var(--h) * 1.6); padding: calc(var(--h) * .8); position: relative; }
+.buch-karte .bild { flex: 1; min-height: 0; width: 100%; }
+.buch-karte svg, .buch-teil svg { width: 100%; height: 100%; display: block; }
+.buch-karte b { font-family: var(--titel); font-weight: normal; font-size: calc(var(--h) * 2.8); line-height: 1.1; }
+.buch-karte small { font-size: calc(var(--h) * 1.9); color: #5a4a3a; }
+.buch-karte.schatten { background: #e6d9b8; }
+.buch-reihen { display: grid; grid-template: repeat(5, minmax(0, 1fr)) / calc(var(--h) * 9) repeat(6, minmax(0, 1fr)); gap: calc(var(--h) * .9); height: 100%; align-items: center; }
+.buch-reihen span { font-weight: bold; font-size: calc(var(--h) * 2.4); }
+.buch-teil { position: relative; height: 100%; min-width: 0; padding: calc(var(--h) * .4); background: #fff; border: calc(var(--h) * .45) solid var(--selt); border-radius: calc(var(--h) * 1.3); }
+.buch-teil.schatten { background: #e6d9b8; border-color: #cbb98c; }
+.buch-teil.an { outline: calc(var(--h) * .5) solid #17121f; }
+.schatten svg { filter: brightness(0) opacity(.42); }
+.buch-karte.neu, .buch-teil.neu { background: #fff3b0; }
+.buch-karte.neu::after, .buch-teil.neu::after { content: "Neu"; position: absolute; top: calc(var(--h) * -.6); right: calc(var(--h) * -.4); font-size: calc(var(--h) * 1.9); font-weight: bold; color: #fff; background: #c0281e; border: calc(var(--h) * .3) solid #17121f; border-radius: calc(var(--h) * 1); padding: 0 calc(var(--h) * .8); }
+.buch-fuss { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 2); }
+.buch-fuss p { margin: 0; font-size: calc(var(--h) * 2.4); }
+.buch-fuss .knopf { flex: none; margin: 0; }
+:root[data-format="4:3"] .buch-reiter button { font-size: calc(var(--h) * 2.3); padding: calc(var(--h) * .7) calc(var(--h) * 1.3); }
+
+/* Vorschau aufs nächste Mal, dort wo sonst der Boss steht */
+#vorschau { position: absolute; right: calc(var(--h) * 12); top: calc(var(--h) * 16); bottom: calc(var(--h) * 11); width: calc(var(--h) * 60); display: flex; flex-direction: column; align-items: center; justify-content: space-between; pointer-events: none; animation: hk-rein .5s ease-out; }
+#vorschau p { margin: 0; font-weight: bold; font-size: calc(var(--h) * 2.9); color: #17121f; background: #fff6dc; border: calc(var(--h) * .4) solid #17121f; border-radius: calc(var(--h) * 3); padding: calc(var(--h) * .7) calc(var(--h) * 2.4); box-shadow: inset 0 0 0 calc(var(--h) * .3) #e8b84a; white-space: nowrap; }
+#vorschau .schatten { width: 100%; height: calc(var(--h) * 49); }
+#vorschau .schatten svg { width: 100%; height: 100%; filter: brightness(0) opacity(.6); }
+#buchKnopf { position: absolute; right: calc(var(--h) * 1.2); top: calc(var(--h) * 16); width: calc(var(--h) * 10); padding: calc(var(--h) * .8) calc(var(--h) * .6); border: calc(var(--h) * .45) solid #17121f; border-radius: calc(var(--h) * 1.8); background: linear-gradient(#fffdf4, #f6e4b8); box-shadow: 0 calc(var(--h) * .6) 0 rgba(0,0,0,.4); color: #17121f; font-weight: bold; font-size: calc(var(--h) * 2.2); line-height: 1; }
+#buchKnopf svg { width: calc(var(--h) * 7); height: calc(var(--h) * 6.4); display: block; margin: 0 auto calc(var(--h) * .3); }
+#buchKnopf.neu { background: #ffe27a; }
+.buch-teil.lang svg { transform: rotate(72deg) scale(1.55); }

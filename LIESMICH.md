@@ -15,9 +15,11 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 4. Punkte über die vier Knöpfe am rechten Rand. Nach jedem Punkt 10 Sekunden lang „Zurück“.
    Was ein Wert bedeutet: unten auf die Kachel tippen (mit der Maus reicht Draufzeigen).
 5. **Stunde beenden:** blauen Knopf gedrückt halten → Rückschau (überspringbar) → Heldencode → Fertig.
-   Mit „Ausblenden“ verschwindet die Rückschau, damit das ganze Bild zu sehen ist. „Rückschau zeigen“ unten holt sie zurück.
+   Mit dem ✕ verschwindet die Rückschau, damit das ganze Bild zu sehen ist. „Rückschau zeigen“ unten holt sie zurück.
 6. Lange in die Ecke drücken während der Stunde: Ton an/aus, Stunde pausieren.
 7. **Ausrüstung umziehen:** im Lehrermenü „Ausrüstung“ → Gruppe wählen → Platz antippen → gefundenes Teil antippen. Geht nur, wenn keine Stunde offen ist. Truhen bringen trotzdem immer ein Teil, das besser ist als alles bisher Gefundene.
+8. **Heldenbuch:** Sammelalbum mit besiegten Bossen, Ausrüstung und Begleitern, im Lehrermenü und am Stundenende über den Knopf „Buch“. Was fehlt, ist nur als Schatten zu sehen. Ist überall die höchste Stufe gefunden, bringen Truhen die übersprungenen Teile.
+   Am Stundenende steht oben rechts, worauf sich die Gruppe freuen kann: Punkte bis zur nächsten Truhe oder der Schatten des nächsten Bosses.
 
 ## Dateien
 
