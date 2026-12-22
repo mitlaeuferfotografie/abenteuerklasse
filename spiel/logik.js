@@ -23,7 +23,15 @@
   // Gemeinsames Stundenziel (statt Würfel): genug Punkte in dem Wert, den die Gruppe gewählt hat
   L.zielGeschafft = (stunde) => !!stunde.ziel && (stunde.punkte[stunde.ziel] || 0) >= R.zielPunkte;
 
-  L.auswerten = function (g, stunde) {
+  // Fähigkeit aufgeladen und heute sinnvoll?
+  L.kraftBereit = function (g, stunde) {
+    if ((g.kraft || 0) < R.kraftStunden || L.summe(stunde.punkte) === 0) return false;
+    if (g.held.klasse !== 'magier') return true;
+    return !g.zauber && HK.PLAETZE.some((pl) => L.besteStufe(g, pl.id) < 5);
+  };
+
+  // kraft: Die Gruppe setzt ihre Fähigkeit ein
+  L.auswerten = function (g, stunde, kraft) {
     const p = stunde.punkte;
     const grund = Math.min(R.grundMax, L.summe(p));
     const boni = [];
@@ -49,7 +57,17 @@
     }
     const bonusRoh = boni.reduce((a, b) => a + b.n, 0);
     const bonus = Math.min(R.bonusMax, bonusRoh);
-    const xp = grund + bonus;
+    let stern = L.zielGeschafft(stunde) ? stunde.ziel : null;
+    const kl = g.held.klasse, faehig = HK.kraft(kl);
+    kraft = !!kraft && grund > 0;
+    let extra = null; // zählt zusätzlich, auch über die Bonusgrenze hinaus
+    if (kraft && kl === 'barde') extra = { text: faehig.name, n: 3 };
+    if (kraft && kl === 'heiler') {
+      const rettung = stunde.ziel && !stern && p[stunde.ziel] === R.zielPunkte - 1;
+      if (rettung) stern = stunde.ziel;
+      extra = rettung ? { text: `${faehig.name}: Stundenziel gerettet`, n: 1 + R.zielBonus } : { text: faehig.name, n: 2 };
+    }
+    const xp = grund + bonus + (extra ? extra.n : 0);
     // Schaden: jeder XP-Punkt ist 1 Schaden, die Schwäche des Bosses zählt doppelt
     const schaden = [];
     if (g.boss && grund > 0) {
@@ -62,15 +80,19 @@
         const it = HK.item(pl.id, t, g.held.klasse);
         if (it.bonus && it.bonus.art === 'schaden') schaden.push({ text: `durch ${it.name}`, n: it.bonus.n });
       });
+      if (kraft && kl === 'bogenschuetze') schaden.push({ text: faehig.name, n: 2 * grund - sw });
+      if (kraft && kl === 'ritter') schaden.push({ text: faehig.name, n: xp + schaden.reduce((a, s) => a + s.n, 0) });
     }
     const schadenGesamt = g.boss ? xp + schaden.reduce((a, s) => a + s.n, 0) : 0;
-    return { punkte: p, grund, boni, bonus, bonusGekappt: bonusRoh > bonus, xp, schaden, schadenGesamt, stern: L.zielGeschafft(stunde) ? stunde.ziel : null };
+    return { punkte: p, grund, boni, bonus, bonusGekappt: bonusRoh > bonus, xp, schaden, schadenGesamt, stern, extra, kraft };
   };
 
   // Wendet das Ergebnis an. Höchstens ein Level-Up pro Stunde.
   L.anwenden = function (g, erg) {
     const vorher = { level: g.level, xp: g.xp, kosten: L.levelKosten(g.level, g.stunden), bossLeben: g.boss ? g.boss.leben : 0 };
     if (erg.stern) { g.sterne = g.sterne || L.leerePunkte(); g.sterne[erg.stern] += 1; }
+    if (erg.kraft) { g.kraft = 0; if (g.held.klasse === 'magier') g.zauber = true; }
+    else if (erg.grund > 0) g.kraft = Math.min(R.kraftStunden, (g.kraft || 0) + 1);
     let levelUp = false;
     if (g.level < R.levelMax) {
       g.xp += erg.xp;
@@ -159,7 +181,9 @@
   L.truheZiehen = function (g, gross) {
     const glueck = g.glueck;
     g.glueck = false;
-    let maxT = Math.min(5, 1 + Math.floor(g.level / 6) + (gross ? 1 : 0));
+    const zauber = !!g.zauber; // Sternenzauber: eine Stufe besser als sonst
+    g.zauber = false;
+    let maxT = Math.min(5, 1 + Math.floor(g.level / 6) + (gross ? 1 : 0) + (zauber ? 1 : 0));
     const mindest = gross || glueck ? 2 : 0;
     const kandidaten = (grenze) =>
       HK.PLAETZE.map((pl) => ({ slot: pl.id, tier: Math.max(L.besteStufe(g, pl.id) + 1, mindest) })).filter((k) => k.tier <= grenze && k.tier <= 5);
@@ -169,7 +193,8 @@
     const wahl = k[Math.floor(Math.random() * k.length)];
     // Glückssprung: mit Truhen-Boni wahrscheinlicher
     const truhenBoni = HK.PLAETZE.filter((pl) => g.ausr[pl.id] >= 0 && (HK.item(pl.id, g.ausr[pl.id], g.held.klasse).bonus || {}).art === 'truhe').length;
-    if (wahl.tier < 5 && wahl.tier < maxT && Math.random() < 0.15 + 0.1 * truhenBoni) wahl.tier += 1;
+    if (zauber) wahl.tier = Math.min(5, wahl.tier + 1);
+    else if (wahl.tier < 5 && wahl.tier < maxT && Math.random() < 0.15 + 0.1 * truhenBoni) wahl.tier += 1;
     g.ausr[wahl.slot] = wahl.tier; // das neue Teil ist besser als alles Bisherige und wird angelegt
     if (!g.besitz.includes(`${wahl.slot}-${wahl.tier}`)) g.besitz.push(`${wahl.slot}-${wahl.tier}`);
     return HK.item(wahl.slot, wahl.tier, g.held.klasse);
@@ -208,9 +233,8 @@
   };
 
   /* ---------- Abenteuercode ---------- */
-  // 25 Zeichen (Crockford-Base32, ohne I, L, O, U). Enthält alles außer den Namen.
-  // Version 3 kennt auch die besiegten Bosse. Version 4 hat 30 Zeichen und zusätzlich die Sterne der Stundenziele
-  // (nur, wenn es welche gibt). Ältere Codes lassen sich weiter laden.
+  // 30 Zeichen (Crockford-Base32, ohne I, L, O, U). Enthält alles außer den Namen.
+  // Version 5: mit besiegten Bossen, Sternen und Fähigkeit. Ältere Codes (Version 1 bis 4) lassen sich weiter laden.
   const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   const EPOCHE = Date.UTC(2026, 0, 1);
   const ALLE_ITEMS = [];
@@ -223,8 +247,7 @@
   L.heldencode = function (g) {
     const b = [];
     const lk = g.held.look;
-    const mitSternen = !!g.sterne && L.summe(g.sterne) > 0;
-    schreib(b, mitSternen ? 4 : 3, 3);
+    schreib(b, 5, 3);
     schreib(b, Math.max(0, HK.KLASSEN.findIndex((k) => k.id === g.held.klasse)), 3);
     schreib(b, lk.geschlecht === 'heldin' ? 1 : 0, 1);
     schreib(b, lk.haut, 2);
@@ -238,11 +261,13 @@
     schreib(b, bi < 0 ? 7 : bi, 3);
     schreib(b, g.boss ? Math.min(1023, g.boss.leben) : 0, 10);
     schreib(b, g.boss ? Math.max(0, Math.floor((g.boss.start - EPOCHE) / 864e5)) % 128 : 0, 7);
-    schreib(b, Math.min(63, g.bosseBesiegt), 6);
+    schreib(b, Math.min(15, g.bosseBesiegt), 4);
     const siege = L.besiegteBosse(g);
     for (let i = 0; i < 6; i++) b.push(siege.includes(HK.BOSS_POOL[i]) ? 1 : 0);
     schreib(b, g.glueck ? 1 : 0, 1);
-    if (mitSternen) HK.WERTE.forEach((w) => schreib(b, Math.min(63, g.sterne[w.id] || 0), 6));
+    HK.WERTE.forEach((w) => schreib(b, Math.min(63, (g.sterne || {})[w.id] || 0), 6));
+    schreib(b, Math.min(3, g.kraft || 0), 2);
+    schreib(b, g.zauber ? 1 : 0, 1);
     schreib(b, pruef(b), 8);
     while (b.length % 5) b.push(0);
     let s = '';
@@ -261,7 +286,7 @@
     }
     const pos = { i: 0 };
     const version = lies(b, pos, 3);
-    if (version < 1 || version > 4 || (version === 4) !== (roh.length === 30)) throw new Error('Diesen Abenteuercode kennt die App nicht.');
+    if (version < 1 || version > 5 || (version >= 4) !== (roh.length === 30)) throw new Error('Diesen Abenteuercode kennt die App nicht.');
     const klasse = version >= 2 ? (HK.KLASSEN[lies(b, pos, 3)] || HK.KLASSEN[0]).id : 'ritter';
     const look = { geschlecht: lies(b, pos, 1) ? 'heldin' : 'held', haut: lies(b, pos, 2) % 3, haar: lies(b, pos, 2) };
     const level = lies(b, pos, 6), xp = lies(b, pos, version >= 3 ? 8 : 9), stunden = lies(b, pos, 5) + 1;
@@ -274,11 +299,12 @@
       const heute = Math.floor((Date.now() - EPOCHE) / 864e5);
       tage = heute - ((((heute - tage) % 128) + 128) % 128);
     }
-    const besiegt = lies(b, pos, 6);
+    const besiegt = lies(b, pos, version === 5 ? 4 : 6);
     const siege = version >= 3 ? [0, 1, 2, 3, 4, 5].filter(() => b[pos.i++] === 1).map((i) => HK.BOSS_POOL[i]).filter(Boolean) : null;
     const glueck = lies(b, pos, 1) === 1;
     const sterne = L.leerePunkte();
-    if (version === 4) HK.WERTE.forEach((w) => { sterne[w.id] = lies(b, pos, 6); });
+    if (version >= 4) HK.WERTE.forEach((w) => { sterne[w.id] = lies(b, pos, 6); });
+    const kraft = version === 5 ? lies(b, pos, 2) : 0, zauber = version === 5 && lies(b, pos, 1) === 1;
     const nutz = pos.i;
     const sum = lies(b, pos, 8);
     if (sum !== pruef(b.slice(0, nutz))) throw new Error('Der Abenteuercode ist nicht vollständig richtig. Bitte noch einmal genau abtippen.');
@@ -289,7 +315,8 @@
       g.boss = { key: HK.BOSS_POOL[bi], leben: Math.min(leben, max), max, start: EPOCHE + tage * 864e5 };
     }
     if (siege) g.besiegt = siege;
-    if (version === 4) g.sterne = sterne;
+    if (version >= 4) g.sterne = sterne;
+    Object.assign(g, { kraft, zauber });
     g.bossReihe = (siege && siege.length < HK.BOSS_POOL.length ? siege.slice() : []).filter((k) => !g.boss || k !== g.boss.key);
     if (g.boss) g.bossReihe.push(g.boss.key);
     return g;

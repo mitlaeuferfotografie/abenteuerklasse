@@ -119,11 +119,19 @@
       $('#ruheHinweis').textContent = 'Tippe auf den Bildschirm, um zu starten';
       $('#ruhe').addEventListener('click', () => { if (modus === 'ruhe') lehrerMenue(); });
     } else if (!Z.pin) ersteinrichtung();
+    else if (new URLSearchParams(location.search).get('code') === 'neu') codeVergessen();
+  }
+  // Code vergessen: Adresse mit ?code=neu öffnen. Die Spielstände bleiben erhalten.
+  async function codeVergessen() {
+    modus = 'menu';
+    history.replaceState(null, '', location.pathname);
+    Z.pin = await codeFestlegen();
+    speichern();
+    lehrerMenue();
   }
 
-  /* Testphase: ohne Lehrer-Code reicht ein Tippen auf den Startbildschirm.
-     Für den Unterricht auf true stellen, ein früher festgelegter Code gilt dann weiter. */
-  const MIT_CODE = false;
+  /* false = Testbetrieb: Dann reicht ein Tippen auf den Startbildschirm, ohne Lehrer-Code. */
+  const MIT_CODE = true;
 
   function eckeAktion() {
     if (modus === 'ruhe' && !MIT_CODE) lehrerMenue();
@@ -134,6 +142,8 @@
   function waechter() {
     const jetzt = Date.now();
     if ((modus === 'menu' || modus === 'vorbereitung') && MIT_CODE && Z.pin && jetzt - letzteEingabe > R.sperreLeerlaufMin * 60000) sperren();
+    // Rückschau bleibt nicht offen stehen, sonst käme man über „Nächste Gruppe“ ins Lehrermenü
+    if (modus === 'rueckschau' && MIT_CODE && jetzt - letzteEingabe > R.sperreLeerlaufMin * 60000) { const b = $('#rsFuss [data-x=sperren]'); if (b) { modalZu(); b.click(); } }
     if (modus === 'stunde') {
       const g = gruppe();
       if (g && g.offeneStunde && jetzt - g.offeneStunde.start > R.lehrerOffenMin * 60000) sperren();
@@ -445,7 +455,7 @@
         vorschau();
       };
     };
-    const klasseInfo = () => { const c = HK.KLASSEN.find((x) => x.id === f.klasse); $('#fKlasseInfo', k).textContent = c.lieblingswert === 'harmonie' ? 'Lieblingswert: Harmonie (+3, wenn alle vier Werte Punkte bekommen)' : `Lieblingswert: ${HK.wert(c.lieblingswert).name}`; };
+    const klasseInfo = () => { const c = HK.KLASSEN.find((x) => x.id === f.klasse); $('#fKlasseInfo', k).textContent = c.lieblingswert === 'harmonie' ? 'Lieblingswert: Harmonie (+3, wenn alle vier Werte Punkte bekommen)' : `Lieblingswert: ${HK.wert(c.lieblingswert).name}`; $('#fKlasseInfo', k).innerHTML += ` · <b>${c.kraft.name}:</b> ${c.kraft.text}`; };
     wahl('#fKlasse', (v) => { f.klasse = v; klasseInfo(); });
     klasseInfo();
     wahl('#fGeschl', (v) => { f.look.geschlecht = v; k.querySelectorAll('#fKlasse button').forEach((b) => { b.firstChild.data = HK.klassenName(b.dataset.v, f.look); }); });
@@ -521,7 +531,7 @@
       `<h2>Figur aus Abenteuercode wiederherstellen</h2><div class="einst">` +
       `<div class="reihe"><span class="n">Name der Lerngruppe</span></div><input id="wName" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
       `<div class="reihe"><span class="n">Name der Figur</span></div><input id="wHeld" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
-      `<div class="reihe"><span class="n">Abenteuercode (25 oder 30 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
+      `<div class="reihe"><span class="n">Abenteuercode (30 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
       `<p class="hinweistext" id="wFehler" style="color:#c0281e"></p></div>` +
       `<div class="zeile"><button class="knopf zweit" id="wZ">Zurück</button><button class="knopf blau" id="wOk">Wiederherstellen</button></div>`
     );
@@ -605,6 +615,7 @@
     $('#werte').classList.remove('versteckt');
     $('#heldTitel .name').textContent = g.held.name;
     $('#heldTitel .gruppe').textContent = g.name;
+    zeichneKraft(g);
     $('#levelZahl').textContent = g.level;
     setzeXP(g.level >= R.levelMax ? 1 : g.xp / L.levelKosten(g.level, g.stunden), false);
     const p = g.offeneStunde ? g.offeneStunde.punkte : L.leerePunkte();
@@ -613,6 +624,32 @@
     zeichneWerte(p);
     zeichneBoss(g);
     $('#lehrerRand').classList.toggle('versteckt', modus !== 'stunde');
+  }
+
+  const BLITZ = '<svg viewBox="0 0 40 64"><path d="M25,3 L5,36 H17 L13,61 L36,25 H23Z" stroke="#17121f" stroke-width="5" stroke-linejoin="round"/></svg>';
+  const kraftReihe = (n) => Array.from({ length: R.kraftStunden }, (_, i) => `<i class="${i < n ? 'an' : ''}">${BLITZ}</i>`).join('');
+  function zeichneKraft(g) {
+    const n = g.kraft || 0, el = $('#kraft');
+    el.innerHTML = kraftReihe(n);
+    el.classList.toggle('voll', n >= R.kraftStunden);
+    el.title = `${HK.kraft(g.held.klasse).name}: ${n >= R.kraftStunden ? 'bereit' : `${n} von ${R.kraftStunden} geladen`}`;
+  }
+  // Am Stundenende: Fähigkeit einsetzen oder aufsparen?
+  function kraftFrage(g, stunde) {
+    const f = HK.kraft(g.held.klasse), ohne = L.auswerten(g, stunde), mit = L.auswerten(g, stunde, true);
+    let info = '';
+    if (g.boss && ohne.schadenGesamt >= g.boss.leben) info = `${HK.BOSSE[g.boss.key].name} besiegt ihr heute auch ohne Fähigkeit.`;
+    else if (mit.schadenGesamt > ohne.schadenGesamt) info = `Heute: ${mit.schadenGesamt} statt ${ohne.schadenGesamt} Schaden`;
+    if (mit.stern && !ohne.stern) info = 'Damit schafft ihr euer Stundenziel!';
+    return new Promise((res) => {
+      const k = modal(
+        `<h2>${f.name} ist bereit!</h2><div class="kraftbild">${BLITZ}</div><p class="krafttext">${f.text}</p>${info ? `<p class="kraftinfo">${info}</p>` : ''}` +
+        `<div class="zeile"><button class="knopf zweit" id="kSparen">Aufsparen</button><button class="knopf blau" id="kLos">Einsetzen!</button></div>`
+      );
+      HK.klang.krone();
+      $('#kSparen', k).onclick = () => { HK.klang.klick(); modalZu(); res(false); };
+      $('#kLos', k).onclick = () => { modalZu(); res(true); };
+    });
   }
 
   function setzeXP(anteil, animiert = true) {
@@ -1120,7 +1157,9 @@
     undoWeg();
     $('#lehrerRand').classList.add('versteckt');
     const stunde = g.offeneStunde;
-    const erg = L.auswerten(g, stunde);
+    const einsetzen = L.kraftBereit(g, stunde) && await kraftFrage(g, stunde);
+    const kraftVorher = g.kraft || 0;
+    const erg = L.auswerten(g, stunde, einsetzen);
     const bossVorher = g.boss ? { key: g.boss.key, max: g.boss.max } : null;
     const res = L.anwenden(g, erg);
     g.offeneStunde = null;
@@ -1142,6 +1181,7 @@
     // Takt 1: Punkte auf einen Blick, Boni in einer Zeile (Details auf Tipp)
     const details = [];
     erg.boni.forEach((b) => details.push(`<div>+${b.n} ${b.text}</div>`));
+    if (erg.extra) details.push(`<div>+${erg.extra.n} ${erg.extra.text}</div>`);
     if (erg.bonusGekappt) details.push(`<div>Höchstens +${R.bonusMax} Bonus pro Stunde</div>`);
     erg.schaden.forEach((x) => details.push(`<div class="rot">+${x.n} Schaden: ${x.text}</div>`));
     liste.innerHTML =
@@ -1149,20 +1189,28 @@
       (erg.grund === 0
         ? `<div class="rs-gross klein">Heute noch keine Punkte. Nächstes Mal schafft ihr das!</div>`
         : `<div class="rs-gross"><span>${erg.grund} Punkte</span>` +
-          (erg.bonus > 0 ? `<button class="bonus-chip" id="rsBonus">+${erg.bonus} Bonus</button>` : '') +
+          (erg.xp > erg.grund ? `<button class="bonus-chip" id="rsBonus">+${erg.xp - erg.grund} Bonus</button>` : '') +
           `</div>`) +
       `<div id="rsDetails" class="versteckt">${details.join('')}</div>` +
       `<div class="rs-gross treffer versteckt" id="rsTreffer"></div>`;
     const chip = $('#rsBonus');
     if (chip) chip.onclick = () => $('#rsDetails').classList.toggle('versteckt');
     HK.klang.zaehl();
+    if (erg.kraft) {
+      HK.klang.zauber();
+      neuStarten($('#heldBox'), 'blitz');
+      figurHeld().freue();
+      zeichneKraft(g);
+      await banner(`${HK.kraft(g.held.klasse).name}!`, g.held.klasse === 'magier' ? 'Wirkt auf eure nächste Truhe' : erg.extra ? `+${erg.extra.n} Punkte extra` : 'Dieser Angriff wird gewaltig', 1800, true);
+    }
+    if (erg.stern && !L.zielGeschafft(stunde)) zeichneZiel({ ...p, [stunde.ziel]: R.zielPunkte }); // Heilende Hand hat den fehlenden Punkt geschenkt
     if (erg.stern) await banner('Ziel geschafft!', 'Ein Stern für euer Abenteuerbuch', 2200, true);
     else await pause(2200);
 
     // Takt 2: ein Angriff auf den Boss
     if (bossVorher && erg.schadenGesamt > 0) {
       $('#rsDetails').classList.add('versteckt');
-      await angriff(g, erg.schadenGesamt, L.glanzStufe(p));
+      await angriff(g, erg.schadenGesamt, erg.kraft ? 5 : L.glanzStufe(p));
       $('#bossFuell').style.width = ((g.boss ? g.boss.leben : 0) / bossVorher.max) * 100 + '%';
       const t = $('#rsTreffer');
       t.textContent = `${erg.schadenGesamt} Schaden!`;
@@ -1202,6 +1250,8 @@
     skip = false;
     $('#rsHer').classList.add('fertig');
     vorschauZeigen(g, res.bossBesiegt);
+    if (!erg.kraft && erg.grund > 0) zeichneKraft(g);
+    if (kraftVorher < R.kraftStunden && g.kraft >= R.kraftStunden) $('#vorschau').insertAdjacentHTML('afterbegin', `<p class="kraftneu">${BLITZ}${HK.kraft(g.held.klasse).name} ist aufgeladen!</p>`);
     const buch = $('#buchKnopf');
     buch.innerHTML = BUCH + '<span>Buch</span>';
     buch.classList.toggle('neu', neu.length > 0 || res.bossBesiegt || !!erg.stern);

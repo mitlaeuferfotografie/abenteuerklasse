@@ -11,13 +11,15 @@
   HK.wert = (id) => HK.WERTE.find((w) => w.id === id);
 
   HK.KLASSEN = [
-    { id: 'ritter', name: 'Ritter', nameW: 'Ritterin', lieblingswert: 'mut', aktiv: true },
-    { id: 'magier', name: 'Magier', nameW: 'Magierin', lieblingswert: 'willenskraft', aktiv: true },
-    { id: 'bogenschuetze', name: 'Bogenschütze', nameW: 'Bogenschützin', lieblingswert: 'fokus', aktiv: true },
-    { id: 'heiler', name: 'Heiler', nameW: 'Heilerin', lieblingswert: 'teamgeist', aktiv: true },
-    { id: 'barde', name: 'Barde', nameW: 'Bardin', lieblingswert: 'harmonie', aktiv: true },
+    { id: 'ritter', name: 'Ritter', nameW: 'Ritterin', lieblingswert: 'mut', aktiv: true, kraft: { name: 'Mutschlag', text: 'Der Angriff macht heute doppelten Schaden.' } },
+    { id: 'magier', name: 'Magier', nameW: 'Magierin', lieblingswert: 'willenskraft', aktiv: true, kraft: { name: 'Sternenzauber', text: 'Das Teil aus der nächsten Truhe ist eine Stufe besser.' } },
+    { id: 'bogenschuetze', name: 'Bogenschütze', nameW: 'Bogenschützin', lieblingswert: 'fokus', aktiv: true, kraft: { name: 'Meisterschuss', text: 'Alle Punkte treffen die Schwachstelle, und zwar mit dreifachem Schaden.' } },
+    { id: 'heiler', name: 'Heiler', nameW: 'Heilerin', lieblingswert: 'teamgeist', aktiv: true, kraft: { name: 'Heilende Hand', text: 'Fehlt ein Punkt zum Stundenziel, wird er geschenkt. Sonst gibt es 2 Punkte extra.' } },
+    { id: 'barde', name: 'Barde', nameW: 'Bardin', lieblingswert: 'harmonie', aktiv: true, kraft: { name: 'Siegeslied', text: '3 Punkte extra, auch wenn der Bonus schon voll ist.' } },
   ];
 
+  // Fähigkeiten: eine je Klasse, die Wirkung steht in logik.js (auswerten, truheZiehen)
+  HK.kraft = (id) => (HK.KLASSEN.find((x) => x.id === id) || HK.KLASSEN[0]).kraft;
   HK.klassenName = (id, look) => { const k = HK.KLASSEN.find((x) => x.id === id) || HK.KLASSEN[0]; return look && look.geschlecht === 'heldin' ? k.nameW : k.name; };
 
   // Richtwerte, nach der Testphase anpassen
@@ -25,6 +27,7 @@
     grundMax: 10, // höchstens 10 Grundpunkte pro Stunde
     bonusMax: 4, // höchstens +4 Boni pro Stunde
     levelMax: 40,
+    kraftStunden: 3, // nach so vielen Stunden mit Punkten ist die Fähigkeit aufgeladen
     zielPunkte: 3, // gemeinsames Stundenziel: so viele Punkte im gewählten Wert
     zielBonus: 2, // dafür gibt es diesen Bonus und einen Stern im Abenteuerbuch
     rueckgaengigSek: 10,

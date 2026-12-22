@@ -11,6 +11,7 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 
 1. Beim ersten Start einen 4-stelligen Lehrer-Code festlegen.
 2. **Entsperren:** lange in die linke obere Ecke drücken, Code eingeben (die Ziffern stehen jedes Mal woanders).
+   Code vergessen: die Adresse einmal mit `?code=neu` am Ende öffnen und einen neuen Code festlegen. Die Spielstände bleiben erhalten.
 3. Gruppe anlegen, Gruppe auswählen → Boss-Enthüllung (beim ersten Mal) → würfeln **oder** ein gemeinsames Ziel wählen → Stunde läuft.
    Ziel: 3 Punkte in dem Wert, den die Gruppe sich vornimmt. Geschafft gibt es +2 Bonus und einen Stern im Abenteuerbuch, nicht geschafft kostet nichts (Zahlen in `spiel/daten.js`: `zielPunkte`, `zielBonus`).
 4. Punkte über die vier Knöpfe am rechten Rand. Nach jedem Punkt 10 Sekunden lang „Zurück“.
@@ -21,6 +22,7 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 7. **Ausrüstung umziehen:** im Lehrermenü „Ausrüstung“ → Gruppe wählen → Platz antippen → gefundenes Teil antippen. Geht nur, wenn keine Stunde offen ist. Truhen bringen trotzdem immer ein Teil, das besser ist als alles bisher Gefundene.
 8. **Abenteuerbuch:** Sammelalbum mit besiegten Bossen, Ausrüstung, Begleitern und Sternen, im Lehrermenü und am Stundenende über den Knopf „Buch“. Was fehlt, ist nur als Schatten zu sehen. Ist überall die höchste Stufe gefunden, bringen Truhen die übersprungenen Teile.
    Am Stundenende steht oben rechts, worauf sich die Gruppe freuen kann: Punkte bis zur nächsten Truhe oder der Schatten des nächsten Bosses.
+9. **Fähigkeiten:** Jede Klasse hat eine. Sie lädt sich über drei Stunden mit Punkten auf (Blitze neben dem Gruppennamen). Dann fragt die App am Stundenende: einsetzen oder aufsparen? Namen und Ladezeit stehen in `spiel/daten.js`, die Wirkung in `spiel/logik.js`.
 
 ## Dateien
 
