@@ -1,4 +1,4 @@
-/* Heldenklasse – bewegliche Helden im Comic-Stil.
+/* Abenteuerklasse – bewegliche Helden im Comic-Stil.
    Ursprung (0,0) zwischen den Füßen, y nach oben negativ, Blick nach rechts.
    Jeder Platz (Kopf, Brust, Beine, Füße, Hände, Begleiter) hat Stufe -1 (nichts) bis 5.
    Einzelteile sind am Gelenk aufgehängt (Knochen zeigt nach unten); eine Haltung legt nur fest,

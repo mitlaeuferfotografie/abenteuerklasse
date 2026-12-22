@@ -1,4 +1,4 @@
-/* Heldenklasse – Hintergründe und Symbole. */
+/* Abenteuerklasse – Hintergründe und Symbole. */
 (function () {
   const HK = (window.HK = window.HK || {});
   HK.grafik = HK.grafik || {};

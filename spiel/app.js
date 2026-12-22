@@ -1,4 +1,4 @@
-/* Heldenklasse – Oberfläche und Ablauf an der Tafel. */
+/* Abenteuerklasse – Oberfläche und Ablauf an der Tafel. */
 (function () {
   const HK = window.HK, L = HK.logik, R = HK.REGELN, G = HK.grafik;
   const Z = (HK.zustand = L.laden());
@@ -207,7 +207,7 @@
   }
   async function ersteinrichtung() {
     modus = 'menu';
-    await hinweis('Willkommen bei Heldenklasse!',
+    await hinweis('Willkommen bei Abenteuerklasse!',
       `<p>Lege zuerst einen 4-stelligen Lehrer-Code fest.</p><p>So entsperrst du die App später:<br><b>Lange in die linke obere Ecke drücken</b>, dann den Code eingeben.</p><p class="hinweistext">Die Ziffern stehen jedes Mal an anderer Stelle, damit die Kinder den Code nicht abschauen können.</p>`,
       'Code festlegen');
     Z.pin = await codeFestlegen();
@@ -219,16 +219,16 @@
   function gruppenKarten(zusatz) {
     return `<div class="gruppen">${Z.gruppen.map((g, i) =>
       `<button data-id="${g.id}" data-klasse="${esc(g.held.klasse)}"><span class="portrait">${G.held({ look: g.held.look, ausr: g.ausr, id: 'gk' + i, effekte: false, viewBox: '-72 -262 144 144', heldenKlasse: g.held.klasse })}</span>` +
-      `<span class="text">${esc(g.name)}<em>${esc(g.held.name)} · Level ${g.level}</em>${zusatz(g)}</span></button>`).join('')}</div>`;
+      `<span class="text">${esc(g.name)}<em>${esc(g.held.name)}<br>${HK.klassenName(g.held.klasse, g.held.look)} · Level ${g.level}</em>${zusatz(g)}</span></button>`).join('')}</div>`;
   }
   function lehrerMenue() {
     modus = 'menu';
     const liste = Z.gruppen.length
       ? gruppenKarten((g) => (g.offeneStunde ? '<small>Rückschau offen</small>' : ''))
-      : `<p>Noch keine Gruppe angelegt. Lege mit „Neue Gruppe“ den ersten Helden an.</p>`;
+      : `<p>Noch keine Gruppe angelegt. Lege mit „Neue Gruppe“ eure erste Figur an.</p>`;
     const k = modal(
       `<h2>Welche Gruppe ist jetzt dran?</h2>${liste}<div class="zeile">` +
-      `<button class="knopf blau" data-x="neu">+ Neue Gruppe</button>${Z.gruppen.length ? '<button class="knopf zweit" data-x="ausr">Ausrüstung</button><button class="knopf zweit" data-x="buch">Heldenbuch</button>' : ''}<button class="knopf zweit" data-x="einst">Einstellungen</button>` +
+      `<button class="knopf blau" data-x="neu">+ Neue Gruppe</button>${Z.gruppen.length ? '<button class="knopf zweit" data-x="ausr">Ausrüstung</button><button class="knopf zweit" data-x="buch">Abenteuerbuch</button>' : ''}<button class="knopf zweit" data-x="einst">Einstellungen</button>` +
       `<button class="knopf zweit" data-x="voll">Vollbild</button><button class="knopf zweit" data-x="sperren">Sperren</button></div>`
     );
     k.onclick = (e) => {
@@ -237,7 +237,7 @@
       if (b.dataset.id) stundeStarten(b.dataset.id);
       else if (b.dataset.x === 'neu') gruppeFormular();
       else if (b.dataset.x === 'ausr') gruppenWahl('Wessen Ausrüstung?', ausruestungKammer);
-      else if (b.dataset.x === 'buch') gruppenWahl('Wessen Heldenbuch?', (g) => heldenbuch(g, lehrerMenue));
+      else if (b.dataset.x === 'buch') gruppenWahl('Wessen Abenteuerbuch?', (g) => heldenbuch(g, lehrerMenue));
       else if (b.dataset.x === 'einst') einstellungen();
       else if (b.dataset.x === 'voll') { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); }
       else if (b.dataset.x === 'sperren') sperren();
@@ -332,7 +332,7 @@
     zeichne();
   }
 
-  /* ---------- Heldenbuch: Sammelalbum einer Gruppe ---------- */
+  /* ---------- Abenteuerbuch: Sammelalbum einer Gruppe ---------- */
   const BUCH = `<svg viewBox="0 0 64 64"><g stroke="#17121f" stroke-width="3.4" stroke-linejoin="round"><path d="M32,16 Q20,8 6,12 V50 Q20,46 32,54 Q44,46 58,50 V12 Q44,8 32,16Z" fill="#b5482f"/><path d="M32,17 Q22,11 11,14 V45 Q22,42 32,49 Q42,42 53,45 V14 Q42,11 32,17Z" fill="#fff6dc"/><path d="M32,17 V49" fill="none"/></g><path d="M21,20 l2.6,5.4 5.9,.8 -4.3,4.1 1.1,5.9 -5.3,-2.8 -5.3,2.8 1.1,-5.9 -4.3,-4.1 5.9,-.8Z" fill="#ffc53a" stroke="#17121f" stroke-width="2"/><path d="M38,24 L48,22 M38,31 L48,29 M38,38 L48,36" stroke="#a08a66" stroke-width="3" stroke-linecap="round"/></svg>`;
   function heldenbuch(g, zu, neu = {}) {
     const kl = g.held.klasse, siege = L.besiegteBosse(g), sterne = g.sterne || L.leerePunkte(), neuTeile = neu.teile || [];
@@ -375,7 +375,7 @@
     };
     const zeichne = () => {
       const k = modal(
-        `<div class="buch"><div class="buch-kopf"><h2>Heldenbuch<small>${esc(g.held.name)}</small></h2><div class="buch-reiter">` +
+        `<div class="buch"><div class="buch-kopf"><h2>Abenteuerbuch<small>${esc(g.held.name)}</small></h2><div class="buch-reiter">` +
         Object.entries(seiten).map(([id, s]) => `<button class="${id === seite ? 'an' : ''}" data-seite="${id}">${s.name}<small>${s.von ? `${s.n} von ${s.von}` : `${s.n} gesammelt`}</small></button>`).join('') +
         `</div></div><div class="buch-seite">${inhalt[seite]()}</div>` +
         `<div class="buch-fuss"><p id="buchInfo">${fuss()}</p><button class="knopf blau" data-x="zu">Zuklappen</button></div></div>`
@@ -417,18 +417,18 @@
   function gruppeFormular() {
     const f = { look: { geschlecht: 'held', haut: 0, haar: 0 }, stunden: 1, klasse: 'ritter' };
     const k = modal(
-      `<h2>Neuen Helden erschaffen</h2><div class="formular"><div>` +
+      `<h2>Neue Figur erschaffen</h2><div class="formular"><div>` +
       `<label>Name der Lerngruppe</label><input id="fName" type="text" maxlength="24" placeholder="z. B. Musik 3/4 b">` +
-      `<label>Name des Helden (von der Gruppe gewählt)</label><input id="fHeld" type="text" maxlength="22" placeholder="z. B. Sir Leo der Mutige">` +
-      `<label>Klasse</label><div class="wahl" id="fKlasse">${HK.KLASSEN.map((c, i) => `<button data-v="${c.id}" ${c.aktiv ? (i === 0 ? 'class="an"' : '') : 'disabled'}>${c.name}${c.aktiv ? '' : ' <small>(bald)</small>'}</button>`).join('')}</div><div class="hinweistext" id="fKlasseInfo"></div>` +
+      `<label>Name der Figur (von der Gruppe gewählt)</label><input id="fHeld" type="text" maxlength="22" placeholder="z. B. Mira Mondlicht">` +
+      `<label>Klasse</label><div class="wahl" id="fKlasse">${HK.KLASSEN.map((c, i) => `<button data-v="${c.id}" ${c.aktiv ? (i === 0 ? 'class="an"' : '') : 'disabled'}>${HK.klassenName(c.id, f.look)}${c.aktiv ? '' : ' <small>(bald)</small>'}</button>`).join('')}</div><div class="hinweistext" id="fKlasseInfo"></div>` +
       `<div class="nebeneinander"><div><label>Held oder Heldin</label><div class="wahl" id="fGeschl"><button data-v="held" class="an">Held</button><button data-v="heldin">Heldin</button></div></div>` +
       `<div><label>Hautfarbe</label><div class="wahl" id="fHaut">${G.HAUT.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h.m}" aria-label="Hautfarbe ${i + 1}"></button>`).join('')}</div></div>` +
       `<div><label>Haarfarbe</label><div class="wahl" id="fHaar">${G.HAAR.map((h, i) => `<button class="farbe${i === 0 ? ' an' : ''}" data-v="${i}" style="background:${h}" aria-label="Haarfarbe ${i + 1}"></button>`).join('')}</div></div></div>` +
       `<label>Stunden pro Woche mit dieser Gruppe</label><div class="zaehler" id="fStd"><button data-d="-1">−</button><span>1</span><button data-d="1">+</button></div>` +
-      `<p class="hinweistext">Danach richtet sich, wie schnell der Held aufsteigt und wie lange ein Bosskampf dauert.</p>` +
+      `<p class="hinweistext">Danach richtet sich, wie schnell die Figur aufsteigt und wie lange ein Bosskampf dauert.</p>` +
       `<p class="hinweistext" id="fFehler" style="color:#c0281e"></p>` +
       `</div><div class="vorschau" id="fVorschau"></div></div>` +
-      `<div class="zeile"><button class="knopf zweit" id="fZurueck">Zurück</button><button class="knopf blau" id="fOk">Held erschaffen</button></div>`
+      `<div class="zeile"><button class="knopf zweit" id="fZurueck">Zurück</button><button class="knopf blau" id="fOk">Figur erschaffen</button></div>`
     );
     const vorschau = () => {
       $('#fVorschau', k).innerHTML = G.szene(f.klasse, 'fvs') + G.held({ look: f.look, ausr: {}, id: 'fv', viewBox: '-130 -290 250 302', heldenKlasse: f.klasse });
@@ -448,7 +448,7 @@
     const klasseInfo = () => { const c = HK.KLASSEN.find((x) => x.id === f.klasse); $('#fKlasseInfo', k).textContent = c.lieblingswert === 'harmonie' ? 'Lieblingswert: Harmonie (+3, wenn alle vier Werte Punkte bekommen)' : `Lieblingswert: ${HK.wert(c.lieblingswert).name}`; };
     wahl('#fKlasse', (v) => { f.klasse = v; klasseInfo(); });
     klasseInfo();
-    wahl('#fGeschl', (v) => { f.look.geschlecht = v; });
+    wahl('#fGeschl', (v) => { f.look.geschlecht = v; k.querySelectorAll('#fKlasse button').forEach((b) => { b.firstChild.data = HK.klassenName(b.dataset.v, f.look); }); });
     wahl('#fHaut', (v) => { f.look.haut = +v; });
     wahl('#fHaar', (v) => { f.look.haar = +v; });
     $('#fStd', k).onclick = (e) => {
@@ -477,10 +477,10 @@
       `<span>Lautstärke</span><input type="range" id="eLaut" min="0.05" max="1" step="0.05" value="${Z.lautstaerke}"><button class="knopf klein zweit" id="eTest">Probeton</button></div>` +
       `<h3>Bildformat</h3><div class="reihe">${['16:9', '4:3'].map((f) => `<button class="knopf klein ${(Z.format || '16:9') === f ? 'blau' : 'zweit'}" data-format="${f}">${f === '16:9' ? 'Breit (16:9)' : 'Ältere Tafel (4:3)'}</button>`).join('')}</div>` +
       `<h3>Gruppen</h3>` +
-      (Z.gruppen.length ? Z.gruppen.map((g) => `<div class="reihe"><span class="n">${esc(g.name)} · ${esc(g.held.name)}</span><button class="knopf klein zweit" data-code="${g.id}">Heldencode</button><button class="knopf klein rot" data-weg="${g.id}">Löschen</button></div>`).join('') : '<p class="hinweistext">Noch keine Gruppen.</p>') +
-      `<h3>Sicherung</h3><div class="reihe"><button class="knopf klein zweit" id="eSichern">Helden sichern (Datei)</button><button class="knopf klein zweit" id="eLaden">Helden laden (Datei)</button>` +
-      `<button class="knopf klein zweit" id="eCode">Held aus Heldencode wiederherstellen</button><input type="file" id="eDatei" accept=".json,application/json" class="versteckt"></div>` +
-      `<p class="hinweistext">Tipp: Nach jeder Rückschau steht der Heldencode unten in der Ecke. Fotografiere ihn ab und zu mit dem Handy.</p>` +
+      (Z.gruppen.length ? Z.gruppen.map((g) => `<div class="reihe"><span class="n">${esc(g.name)} · ${esc(g.held.name)}</span><button class="knopf klein zweit" data-code="${g.id}">Abenteuercode</button><button class="knopf klein rot" data-weg="${g.id}">Löschen</button></div>`).join('') : '<p class="hinweistext">Noch keine Gruppen.</p>') +
+      `<h3>Sicherung</h3><div class="reihe"><button class="knopf klein zweit" id="eSichern">Spielstände sichern (Datei)</button><button class="knopf klein zweit" id="eLaden">Spielstände laden (Datei)</button>` +
+      `<button class="knopf klein zweit" id="eCode">Figur aus Abenteuercode wiederherstellen</button><input type="file" id="eDatei" accept=".json,application/json" class="versteckt"></div>` +
+      `<p class="hinweistext">Tipp: Nach jeder Rückschau steht der Abenteuercode unten in der Ecke. Fotografiere ihn ab und zu mit dem Handy.</p>` +
       (!MIT_CODE ? '' : `<h3>Lehrer-Code</h3><div class="reihe"><button class="knopf klein zweit" id="ePin">Lehrer-Code ändern</button></div>`) +
       `</div><div class="zeile unten-fest"><button class="knopf blau" id="eZurueck">Zurück</button></div>`
     );
@@ -491,7 +491,7 @@
     k.querySelectorAll('[data-code]').forEach((b) => (b.onclick = () => zeigeCode(Z.gruppen.find((g) => g.id === b.dataset.code))));
     k.querySelectorAll('[data-weg]').forEach((b) => (b.onclick = async () => {
       const g = Z.gruppen.find((x) => x.id === b.dataset.weg);
-      const ok = await frage('Gruppe löschen?', `<p><b>${esc(g.name)}</b> mit dem Helden <b>${esc(g.held.name)}</b> wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p class="hinweistext">Wer sicher gehen will, fotografiert vorher den Heldencode ab.</p>`, 'Löschen');
+      const ok = await frage('Gruppe löschen?', `<p><b>${esc(g.name)}</b> mit der Figur <b>${esc(g.held.name)}</b> wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p class="hinweistext">Wer sicher gehen will, fotografiert vorher den Abenteuercode ab.</p>`, 'Löschen');
       if (ok) { Z.gruppen = Z.gruppen.filter((x) => x !== g); speichern(); }
       einstellungen();
     }));
@@ -508,9 +508,9 @@
 
   function zeigeCode(g) {
     const k = modal(
-      `<h2>Heldencode</h2><p><b>${esc(g.name)}</b> · ${esc(g.held.name)}</p>` +
+      `<h2>Abenteuercode</h2><p><b>${esc(g.name)}</b> · ${esc(g.held.name)}</p>` +
       `<p style="font-family:Consolas,'Courier New',monospace;font-size:calc(var(--h) * 4.6);letter-spacing:.08em;white-space:nowrap;margin:calc(var(--h) * 3) 0"><b>${L.heldencode(g)}</b></p>` +
-      `<p class="hinweistext">Mit dem Handy abfotografieren. Damit lässt sich der Held jederzeit wiederherstellen,<br>z. B. wenn der Tafel-Browser seinen Speicher verliert. Namen sind nicht im Code enthalten.</p>` +
+      `<p class="hinweistext">Mit dem Handy abfotografieren. Damit lässt sich die Figur jederzeit wiederherstellen,<br>z. B. wenn der Tafel-Browser seinen Speicher verliert. Namen sind nicht im Code enthalten.</p>` +
       `<div class="zeile"><button class="knopf blau" id="cZ">Zurück</button></div>`
     );
     $('#cZ', k).onclick = einstellungen;
@@ -518,10 +518,10 @@
 
   function ausCodeFormular() {
     const k = modal(
-      `<h2>Held aus Heldencode wiederherstellen</h2><div class="einst">` +
+      `<h2>Figur aus Abenteuercode wiederherstellen</h2><div class="einst">` +
       `<div class="reihe"><span class="n">Name der Lerngruppe</span></div><input id="wName" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
-      `<div class="reihe"><span class="n">Name des Helden</span></div><input id="wHeld" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
-      `<div class="reihe"><span class="n">Heldencode (25 oder 30 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
+      `<div class="reihe"><span class="n">Name der Figur</span></div><input id="wHeld" type="text" style="width:100%;font-size:calc(var(--h) * 2.8);padding:calc(var(--h) * 1)">` +
+      `<div class="reihe"><span class="n">Abenteuercode (25 oder 30 Zeichen)</span></div><input id="wCode" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:calc(var(--h) * 3.4);padding:calc(var(--h) * 1);font-family:Consolas,monospace;text-transform:uppercase">` +
       `<p class="hinweistext" id="wFehler" style="color:#c0281e"></p></div>` +
       `<div class="zeile"><button class="knopf zweit" id="wZ">Zurück</button><button class="knopf blau" id="wOk">Wiederherstellen</button></div>`
     );
@@ -546,7 +546,7 @@
     const blob = new Blob([JSON.stringify(daten, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `heldenklasse-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `abenteuerklasse-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -561,7 +561,7 @@
         const ok = await frage('Sicherung laden?', `<p>Die Datei enthält ${d.gruppen.length} Gruppe(n). Die Gruppen, die jetzt in der App sind, werden dabei ersetzt.</p>`, 'Laden');
         if (ok) { Z.gruppen = d.gruppen; speichern(); }
       } catch (e) {
-        await hinweis('Das hat nicht geklappt', '<p>Die Datei ist keine Heldenklasse-Sicherung.</p>');
+        await hinweis('Das hat nicht geklappt', '<p>Die Datei ist keine Abenteuerklasse-Sicherung.</p>');
       }
       einstellungen();
     };
@@ -864,7 +864,7 @@
       k.querySelectorAll('[data-ziel]').forEach((b) => (b.onclick = () => {
         ziel = b.dataset.ziel;
         k.querySelectorAll('[data-ziel]').forEach((x) => x.classList.toggle('an', x === b));
-        $('#zInfo', k).innerHTML = `Sammelt <b>${R.zielPunkte} Punkte in ${HK.wert(ziel).name}</b>. Dafür gibt es +${R.zielBonus} Bonus und einen Stern im Heldenbuch.`;
+        $('#zInfo', k).innerHTML = `Sammelt <b>${R.zielPunkte} Punkte in ${HK.wert(ziel).name}</b>. Dafür gibt es +${R.zielBonus} Bonus und einen Stern im Abenteuerbuch.`;
         $('#zLos', k).disabled = false;
         HK.klang.punkt(ziel);
       }));
@@ -958,7 +958,7 @@
           `<h2>${titel}</h2><div class="truhe-gross" style="height:calc(var(--h) * 15)">${G.truhe(gross, true, s.farbe)}</div>` +
           `<div class="item-karte" style="border-color:${s.farbe}"><div class="selt" style="color:${s.id === 'gewoehnlich' ? '#777' : s.farbe}">${s.name}</div>` +
           `<div class="bild">${G.itemVorschau(item.slot, item.tier, g.held.look, g.held.klasse)}</div><h3>${esc(item.name)}</h3><p>${platz} · ${HK.bonusText(item.bonus)}</p></div>` +
-          `<div class="zeile"><button class="knopf blau" id="trAn">${item.sammel ? 'Ab ins Heldenbuch!' : 'Anlegen!'}</button></div>`;
+          `<div class="zeile"><button class="knopf blau" id="trAn">${item.sammel ? 'Ab ins Abenteuerbuch!' : 'Anlegen!'}</button></div>`;
         $('#trAn', k).onclick = () => {
           modalZu();
           if (item.sammel) { res(item); return; }
@@ -1156,7 +1156,7 @@
     const chip = $('#rsBonus');
     if (chip) chip.onclick = () => $('#rsDetails').classList.toggle('versteckt');
     HK.klang.zaehl();
-    if (erg.stern) await banner('Ziel geschafft!', 'Ein Stern für euer Heldenbuch', 2200, true);
+    if (erg.stern) await banner('Ziel geschafft!', 'Ein Stern für euer Abenteuerbuch', 2200, true);
     else await pause(2200);
 
     // Takt 2: ein Angriff auf den Boss
@@ -1192,13 +1192,13 @@
       }
     }
 
-    // 6. Abschluss mit Heldencode
+    // 6. Abschluss mit Abenteuercode
     $('#rsSkip').classList.add('versteckt');
     panel.classList.add('fertig');
     const knoepfe = nachgeholt
       ? `<button class="knopf blau" data-x="weiter">Weiter</button>`
       : `<button class="knopf zweit" data-x="sperren">Sperren</button><button class="knopf blau" data-x="menu">Nächste Gruppe</button>`;
-    $('#rsFuss').innerHTML = `<div class="rs-text">${neu.length ? `<div class="rs-neu">Neu: ${neu.map((i) => esc(i.name)).join(', ')}</div>` : ''}<div class="code">Heldencode: <b>${L.heldencode(g)}</b></div></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
+    $('#rsFuss').innerHTML = `<div class="rs-text">${neu.length ? `<div class="rs-neu">Neu: ${neu.map((i) => esc(i.name)).join(', ')}</div>` : ''}<div class="code">Code: <b>${L.heldencode(g)}</b></div></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
     skip = false;
     $('#rsHer').classList.add('fertig');
     vorschauZeigen(g, res.bossBesiegt);

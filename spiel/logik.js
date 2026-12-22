@@ -1,4 +1,4 @@
-/* Heldenklasse – Rechenregeln, Speicherung, Heldencode. Ohne Oberfläche. */
+/* Abenteuerklasse – Rechenregeln, Speicherung, Abenteuercode. Ohne Oberfläche. */
 (function () {
   const HK = (window.HK = window.HK || {});
   const R = HK.REGELN;
@@ -28,12 +28,12 @@
     const grund = Math.min(R.grundMax, L.summe(p));
     const boni = [];
     if (grund > 0) {
-      const klasse = HK.KLASSEN.find((k) => k.id === g.held.klasse);
+      const klasse = HK.KLASSEN.find((k) => k.id === g.held.klasse), klName = HK.klassenName(g.held.klasse, g.held.look);
       if (klasse && klasse.lieblingswert !== 'harmonie') {
         const n = Math.floor((p[klasse.lieblingswert] || 0) / 2);
-        if (n > 0) boni.push({ text: `Klassenbonus ${klasse.name}: ${HK.wert(klasse.lieblingswert).name}`, n, wert: klasse.lieblingswert });
+        if (n > 0) boni.push({ text: `Klassenbonus ${klName}: ${HK.wert(klasse.lieblingswert).name}`, n, wert: klasse.lieblingswert });
       } else if (klasse && HK.WERTE.every((w) => p[w.id] > 0)) {
-        boni.push({ text: 'Klassenbonus Barde: Harmonie', n: 3 });
+        boni.push({ text: `Klassenbonus ${klName}: Harmonie`, n: 3 });
       }
       const ev = HK.EREIGNISSE.find((e) => e.id === stunde.ereignis);
       if (ev && ev.wert && p[ev.wert] > 0) boni.push({ text: `Würfel: ${HK.wert(ev.wert).name} zählt doppelt`, n: p[ev.wert], wert: ev.wert });
@@ -99,7 +99,7 @@
   };
 
   /* ---------- Boss ---------- */
-  // Welche Bosse die Gruppe schon besiegt hat (Heldenbuch). Ältere Spielstände: aus der Reihenfolge der Bosse abgeleitet.
+  // Welche Bosse die Gruppe schon besiegt hat (Abenteuerbuch). Ältere Spielstände: aus der Reihenfolge der Bosse abgeleitet.
   L.besiegteBosse = function (g) {
     if (!g.besiegt) {
       g.besiegt = g.bosseBesiegt >= HK.BOSS_POOL.length
@@ -146,7 +146,7 @@
     return [...set].sort((a, b) => a - b);
   };
 
-  // Alles Beste ist gefunden: Dann bringen Truhen die übersprungenen Teile fürs Heldenbuch (sie werden nicht angelegt)
+  // Alles Beste ist gefunden: Dann bringen Truhen die übersprungenen Teile fürs Abenteuerbuch (sie werden nicht angelegt)
   L.sammelstueck = function (g) {
     const fehlt = [];
     HK.PLAETZE.forEach((pl) => { const da = L.gefunden(g, pl.id); for (let t = 0; t < 6; t++) if (!da.includes(t)) fehlt.push([pl.id, t]); });
@@ -188,7 +188,7 @@
     };
   };
 
-  const SCHLUESSEL = 'heldenklasse.v1';
+  const SCHLUESSEL = 'heldenklasse.v1'; // früherer Name der App; nicht ändern, sonst sind die Spielstände weg
   L.laden = function () {
     try {
       const s = JSON.parse(localStorage.getItem(SCHLUESSEL));
@@ -207,7 +207,7 @@
     try { localStorage.setItem(SCHLUESSEL, JSON.stringify(st)); return true; } catch (e) { return false; }
   };
 
-  /* ---------- Heldencode ---------- */
+  /* ---------- Abenteuercode ---------- */
   // 25 Zeichen (Crockford-Base32, ohne I, L, O, U). Enthält alles außer den Namen.
   // Version 3 kennt auch die besiegten Bosse. Version 4 hat 30 Zeichen und zusätzlich die Sterne der Stundenziele
   // (nur, wenn es welche gibt). Ältere Codes lassen sich weiter laden.
@@ -252,7 +252,7 @@
 
   L.ausHeldencode = function (code, name, heldName) {
     const roh = code.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-    if (roh.length !== 25 && roh.length !== 30) throw new Error('Der Heldencode muss 25 oder 30 Zeichen haben.');
+    if (roh.length !== 25 && roh.length !== 30) throw new Error('Der Abenteuercode muss 25 oder 30 Zeichen haben.');
     const b = [];
     for (const c of roh) {
       const v = ALPHA.indexOf(c);
@@ -261,7 +261,7 @@
     }
     const pos = { i: 0 };
     const version = lies(b, pos, 3);
-    if (version < 1 || version > 4 || (version === 4) !== (roh.length === 30)) throw new Error('Diesen Heldencode kennt die App nicht.');
+    if (version < 1 || version > 4 || (version === 4) !== (roh.length === 30)) throw new Error('Diesen Abenteuercode kennt die App nicht.');
     const klasse = version >= 2 ? (HK.KLASSEN[lies(b, pos, 3)] || HK.KLASSEN[0]).id : 'ritter';
     const look = { geschlecht: lies(b, pos, 1) ? 'heldin' : 'held', haut: lies(b, pos, 2) % 3, haar: lies(b, pos, 2) };
     const level = lies(b, pos, 6), xp = lies(b, pos, version >= 3 ? 8 : 9), stunden = lies(b, pos, 5) + 1;
@@ -281,7 +281,7 @@
     if (version === 4) HK.WERTE.forEach((w) => { sterne[w.id] = lies(b, pos, 6); });
     const nutz = pos.i;
     const sum = lies(b, pos, 8);
-    if (sum !== pruef(b.slice(0, nutz))) throw new Error('Der Heldencode ist nicht vollständig richtig. Bitte noch einmal genau abtippen.');
+    if (sum !== pruef(b.slice(0, nutz))) throw new Error('Der Abenteuercode ist nicht vollständig richtig. Bitte noch einmal genau abtippen.');
     const g = L.neueGruppe({ name, heldName, look, stunden, klasse });
     Object.assign(g, { level: Math.max(1, level), xp, ausr, besitz, bosseBesiegt: besiegt, glueck });
     if (bi < HK.BOSS_POOL.length) {

@@ -1,4 +1,4 @@
-/* Heldenklasse – Spieldaten. Alles, was die Lehrkraft später anpassen möchte, steht hier. */
+/* Abenteuerklasse – Spieldaten. Alles, was die Lehrkraft später anpassen möchte, steht hier. */
 (function () {
   const HK = (window.HK = window.HK || {});
 
@@ -11,12 +11,14 @@
   HK.wert = (id) => HK.WERTE.find((w) => w.id === id);
 
   HK.KLASSEN = [
-    { id: 'ritter', name: 'Ritter', lieblingswert: 'mut', aktiv: true },
-    { id: 'magier', name: 'Magier', lieblingswert: 'willenskraft', aktiv: true },
-    { id: 'bogenschuetze', name: 'Bogenschütze', lieblingswert: 'fokus', aktiv: true },
-    { id: 'heiler', name: 'Heiler', lieblingswert: 'teamgeist', aktiv: true },
-    { id: 'barde', name: 'Barde', lieblingswert: 'harmonie', aktiv: true },
+    { id: 'ritter', name: 'Ritter', nameW: 'Ritterin', lieblingswert: 'mut', aktiv: true },
+    { id: 'magier', name: 'Magier', nameW: 'Magierin', lieblingswert: 'willenskraft', aktiv: true },
+    { id: 'bogenschuetze', name: 'Bogenschütze', nameW: 'Bogenschützin', lieblingswert: 'fokus', aktiv: true },
+    { id: 'heiler', name: 'Heiler', nameW: 'Heilerin', lieblingswert: 'teamgeist', aktiv: true },
+    { id: 'barde', name: 'Barde', nameW: 'Bardin', lieblingswert: 'harmonie', aktiv: true },
   ];
+
+  HK.klassenName = (id, look) => { const k = HK.KLASSEN.find((x) => x.id === id) || HK.KLASSEN[0]; return look && look.geschlecht === 'heldin' ? k.nameW : k.name; };
 
   // Richtwerte, nach der Testphase anpassen
   HK.REGELN = {
@@ -24,7 +26,7 @@
     bonusMax: 4, // höchstens +4 Boni pro Stunde
     levelMax: 40,
     zielPunkte: 3, // gemeinsames Stundenziel: so viele Punkte im gewählten Wert
-    zielBonus: 2, // dafür gibt es diesen Bonus und einen Stern im Heldenbuch
+    zielBonus: 2, // dafür gibt es diesen Bonus und einen Stern im Abenteuerbuch
     rueckgaengigSek: 10,
     lehrerOffenMin: 60, // Lehrermodus bleibt während der Stunde offen
     sperreLeerlaufMin: 3, // außerhalb der Stunde
@@ -155,5 +157,5 @@
   };
   // Alte Boss-Namen aus früheren Versionen
   HK.BOSS_ALT = { krachkobold: 'bruellgrimm' };
-  HK.BOSS_POOL = ['bruellgrimm', 'schattenritter', 'zwietracht', 'morwen', 'vorax', 'irrwisch']; // nur hinten anhängen (Heldencode)
+  HK.BOSS_POOL = ['bruellgrimm', 'schattenritter', 'zwietracht', 'morwen', 'vorax', 'irrwisch']; // nur hinten anhängen (Abenteuercode)
 })();

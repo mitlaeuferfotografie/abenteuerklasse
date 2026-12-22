@@ -1,7 +1,7 @@
 @font-face { font-family: "Lilita One"; src: url(schrift/lilita-one.woff2) format("woff2"); font-display: block; size-adjust: 110%; }
 @font-face { font-family: "Baloo 2"; src: url(schrift/baloo-2.woff2) format("woff2"); font-weight: 400 800; font-display: block; }
 :root { --titel: "Lilita One", "Arial Black", sans-serif; --text: "Baloo 2", "Trebuchet MS", "Segoe UI", Arial, sans-serif; } /* Schriften der ganzen App */
-/* Heldenklasse – Tafelansicht. Größen in --h und --b (siehe #app), damit es auf jeder Tafel gleich wirkt. */
+/* Abenteuerklasse – Tafelansicht. Größen in --h und --b (siehe #app), damit es auf jeder Tafel gleich wirkt. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17121f; }
 body {
@@ -469,7 +469,7 @@ input[type=range] { width: calc(var(--h) * 30); }
 #rueckschau.fertig h2 { display: none; }
 :root[data-format="4:3"] .rs-gross.klein { max-width: calc(var(--h) * 38); }
 
-/* ---------- Heldenbuch ---------- */
+/* ---------- Abenteuerbuch ---------- */
 .buch { width: calc(var(--h) * 150); max-width: calc(var(--b) * 92 - var(--h) * 10); text-align: left; }
 .buch-kopf { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 2); }
 .buch-kopf h2 { margin: 0; line-height: 1; }

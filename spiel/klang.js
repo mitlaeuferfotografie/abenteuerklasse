@@ -1,4 +1,4 @@
-/* Heldenklasse – Klänge: kurze echte Aufnahmen aus ton/. Standardmäßig aus.
+/* Abenteuerklasse – Klänge: kurze echte Aufnahmen aus ton/. Standardmäßig aus.
    Lassen sich die Dateien nicht laden (z. B. index.html direkt geöffnet), springen die einfachen gerechneten Töne ein. */
 (function () {
   const HK = (window.HK = window.HK || {});

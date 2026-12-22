@@ -1,4 +1,4 @@
-/* Heldenklasse – Zeichenhilfen für den Comic-Stil und die gemeinsame Bewegungsuhr. */
+/* Abenteuerklasse – Zeichenhilfen für den Comic-Stil und die gemeinsame Bewegungsuhr. */
 (function () {
   const HK = (window.HK = window.HK || {});
   HK.grafik = HK.grafik || {};

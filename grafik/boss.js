@@ -1,4 +1,4 @@
-/* Heldenklasse – die sechs Bosse als bewegliche Figuren.
+/* Abenteuerklasse – die sechs Bosse als bewegliche Figuren.
    Ursprung (0,0) am Boden in der Mitte, y nach oben negativ, Blick nach links zum Helden.
    Jeder Boss besteht aus html() (Teile mit data-b="name") und bild(z, B), das aus dem Zustand die Lage der Teile setzt.
    Zustand z: t Zeit, x/y/r/q Lage und Stauchung, b Gebrüll 0..1, weh, s Schadensstufe 0..3, v Abgang 0..1 (Ablauf der Niederlage).
