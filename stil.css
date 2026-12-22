@@ -124,18 +124,13 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes hk-banner { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 
 /* ---------- Rückschau ---------- */
-#rueckschau { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--h) * 2); width: calc(var(--h) * 64); max-height: calc(var(--h) * 74); z-index: 30; background: rgba(27, 27, 34, .9); color: #fff6dc; border: calc(var(--h) * .5) solid #17121f; border-radius: calc(var(--h) * 2); padding: calc(var(--h) * 2) calc(var(--h) * 3); box-shadow: 0 calc(var(--h) * 1) calc(var(--h) * 3) rgba(0,0,0,.5); display: flex; flex-direction: column; }
+/* Rückschau: flache Leiste unter den Füßen der Figuren, damit Kampf und neue Rüstung frei zu sehen sind */
+#rueckschau { position: absolute; left: calc(var(--h) * 1.2); right: calc(var(--h) * 1.2); bottom: calc(var(--h) * 1); height: calc(var(--h) * 9.4); z-index: 30; color: #fff6dc; border: calc(var(--h) * .5) solid #17121f; border-radius: calc(var(--h) * 2); padding: 0 calc(var(--h) * 1.8); display: flex; align-items: center; justify-content: center; gap: calc(var(--h) * 2.4); animation: hk-leiste .35s ease-out; }
+@keyframes hk-leiste { from { transform: translateY(120%); } }
 .rs-kopf { display: flex; justify-content: space-between; align-items: center; }
 .rs-kopf h2 { margin: 0; font-family: var(--titel); font-size: calc(var(--h) * 3.6); color: #ffe27a; }
 .rs-kopf h2 small { display: block; font-family: var(--text); font-size: calc(var(--h) * 2); color: #ddd; }
 #rsListe { flex: 1; overflow-y: auto; scrollbar-width: none; }
-.rs-zeile { display: flex; align-items: center; gap: calc(var(--h) * 1.4); font-size: calc(var(--h) * 2.8); font-weight: bold; padding: calc(var(--h) * .25) 0; animation: hk-rein .35s ease-out; }
-.rs-zeile svg { width: calc(var(--h) * 4.2); height: calc(var(--h) * 4.2); flex: none; }
-.rs-zeile .zahl { margin-left: auto; font-family: var(--titel); font-size: calc(var(--h) * 3.6); min-width: calc(var(--h) * 7); text-align: right; }
-.rs-zeile.bonus { color: #9fe3ff; font-size: calc(var(--h) * 2.6); }
-.rs-zeile.schaden { color: #ffb0a0; font-size: calc(var(--h) * 2.6); }
-.rs-zeile.summe { border-top: calc(var(--h) * .3) solid #fff6dc; margin-top: calc(var(--h) * .6); padding-top: calc(var(--h) * 1); color: #ffe27a; font-size: calc(var(--h) * 3.4); }
-.rs-zeile.hinweis { font-size: calc(var(--h) * 2.4); color: #ddd; font-weight: normal; }
 @keyframes hk-rein { from { opacity: 0; transform: translateX(calc(var(--h) * -2)); } }
 #rsFuss { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 2); margin-top: calc(var(--h) * 1.2); }
 .code { font-family: Consolas, "Courier New", monospace; font-size: calc(var(--h) * 2.2); color: #cfcfcf; }
@@ -364,8 +359,6 @@ input[type=range] { width: calc(var(--h) * 30); }
 #rueckschau { background: linear-gradient(rgba(52,34,84,.97), rgba(24,16,42,.97)); box-shadow: inset 0 0 0 calc(var(--h) * .4) #e8b84a, 0 calc(var(--h) * 1) calc(var(--h) * 5) rgba(0,0,0,.6); transition: opacity .3s; }
 .rs-wert { background: rgba(255,255,255,.09); border-radius: calc(var(--h) * 1.6); padding: calc(var(--h) * .6) calc(var(--h) * 1.4); box-shadow: inset 0 calc(var(--h) * -.6) 0 var(--wf); }
 
-#rueckschau { width: calc(var(--h) * 74); }
-#rsFuss { flex-direction: column; gap: calc(var(--h) * 1.2); }
 #rsFuss .code { white-space: nowrap; }
 #rsFuss .knopf { white-space: nowrap; }
 #bossSchwaeche { text-shadow: none; }
@@ -438,3 +431,40 @@ input[type=range] { width: calc(var(--h) * 30); }
 
 /* Lange Fenster: der Knopf unten bleibt beim Blättern sichtbar */
 .unten-fest { position: sticky; bottom: calc(var(--h) * -2); padding: calc(var(--h) * 1.2) 0; background: linear-gradient(rgba(246,228,184,0), #f6e4b8 30%); }
+
+/* Rückschau-Leiste: Inhalt in einer Reihe */
+.rs-kopf { display: contents; }
+.rs-kopf h2 { font-size: calc(var(--h) * 2.6); line-height: 1.05; white-space: nowrap; }
+.rs-kopf h2:empty { display: none; }
+.rs-kopf h2 small { font-size: calc(var(--h) * 1.8); }
+#rsListe { order: 1; flex: 0 1 auto; overflow: visible; display: flex; align-items: center; gap: calc(var(--h) * 2.4); min-width: 0; }
+#rsFuss { order: 2; margin: 0; flex: 0 1 auto; min-width: 0; }
+#rsFuss:empty { display: none; }
+#rsFuss .zeile { flex-wrap: nowrap; gap: calc(var(--h) * 1); }
+#rsFuss .knopf { font-size: calc(var(--h) * 2.6); padding: calc(var(--h) * 1) calc(var(--h) * 2); margin: 0; }
+.rs-knoepfe { order: 3; margin-left: auto; align-items: center; }
+#rsWeg { padding: calc(var(--h) * .6) calc(var(--h) * 1.3); }
+.rs-werte { margin: 0; gap: calc(var(--h) * 1); }
+.rs-wert { padding: calc(var(--h) * .5) calc(var(--h) * 1.1) calc(var(--h) * .9); gap: calc(var(--h) * .6); }
+.rs-wert svg { width: calc(var(--h) * 4.4); height: calc(var(--h) * 4.4); }
+.rs-wert b { font-size: calc(var(--h) * 4); }
+.rs-gross { margin: 0; font-size: calc(var(--h) * 4.2); white-space: nowrap; gap: calc(var(--h) * 1.4); }
+.rs-gross.klein { white-space: normal; font-size: calc(var(--h) * 2.5); line-height: 1.15; }
+.rs-gross.treffer { font-size: calc(var(--h) * 4); }
+.bonus-chip { font-size: calc(var(--h) * 2.6); padding: calc(var(--h) * .4) calc(var(--h) * 1.6); }
+#rsDetails { position: absolute; left: 50%; bottom: calc(100% + var(--h) * 1.4); transform: translateX(-50%); width: max-content; max-width: 90%; margin: 0; padding: calc(var(--h) * 1.2) calc(var(--h) * 2.4); background: rgba(36,24,60,.97); border: calc(var(--h) * .4) solid #e8b84a; border-radius: calc(var(--h) * 1.6); }
+.rs-text { min-width: 0; }
+.rs-neu { margin: 0; text-align: left; font-size: calc(var(--h) * 2.1); line-height: 1.15; max-width: calc(var(--h) * 58); }
+.rs-text .code { font-size: calc(var(--h) * 1.9); margin-top: calc(var(--h) * .3); }
+#rsListe { flex: none; }
+.rs-gross.klein { max-width: calc(var(--h) * 52); }
+.rs-text { flex: 1 1 auto; }
+#rsFuss .zeile { flex: none; }
+#heldBox { transition: transform .35s ease-out; }
+.mit-leiste #heldBox { transform: translateY(calc(var(--h) * -4.2)); }
+#rueckschau.fertig .treffer, #rueckschau.fertig .bonus-chip { display: none; }
+:root[data-format="4:3"] #rueckschau { gap: calc(var(--h) * 1.6); }
+:root[data-format="4:3"] #rueckschau.fertig .rs-werte { display: none; }
+:root[data-format="4:3"] .rs-neu { max-width: calc(var(--h) * 47); font-size: calc(var(--h) * 1.9); }
+#rueckschau.fertig h2 { display: none; }
+:root[data-format="4:3"] .rs-gross.klein { max-width: calc(var(--h) * 38); }

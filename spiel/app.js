@@ -109,7 +109,7 @@
     document.addEventListener('keydown', () => { letzteEingabe = Date.now(); }, true);
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     $('#rsSkip').onclick = () => { skip = true; };
-    $('#rsWeg').onclick = () => { if ($('#rueckschau').style.opacity !== '0') rsZeigen(false); }; // unsichtbar während des Angriffs
+    $('#rsWeg').onclick = () => rsZeigen(false);
     $('#rsHer').onclick = () => rsZeigen(true);
     setInterval(waechter, 5000);
 
@@ -984,8 +984,10 @@
     panel.classList.remove('versteckt');
     rsZeigen(true);
     $('#rsHer').classList.remove('fertig');
+    panel.classList.remove('fertig');
+    $('#buehne').classList.add('mit-leiste'); // Held steht etwas höher, damit die Schuhe frei sind
     $('#werte').classList.add('versteckt'); // die Punkte stehen jetzt in der Rückschau
-    $('#rsTitel').innerHTML = nachgeholt ? 'Rückschau<small>der letzten Stunde</small>' : 'Rückschau';
+    $('#rsTitel').innerHTML = nachgeholt ? '<small>Rückschau der</small>letzten Stunde' : '';
     $('#rsSkip').classList.remove('versteckt');
     const liste = $('#rsListe');
     $('#rsFuss').innerHTML = '';
@@ -1012,18 +1014,15 @@
 
     // Takt 2: ein Angriff auf den Boss
     if (bossVorher && erg.schadenGesamt > 0) {
-      panel.style.opacity = '0';
+      $('#rsDetails').classList.add('versteckt');
       await angriff(g, erg.schadenGesamt, L.glanzStufe(p));
       $('#bossFuell').style.width = ((g.boss ? g.boss.leben : 0) / bossVorher.max) * 100 + '%';
-      panel.style.opacity = '';
       const t = $('#rsTreffer');
-      t.textContent = `Treffer! ${erg.schadenGesamt} Schaden`;
+      t.textContent = `${erg.schadenGesamt} Schaden!`;
       t.classList.remove('versteckt');
       await pause(1100);
       if (res.bossBesiegt) {
-        panel.style.opacity = '0'; // freie Sicht auf den Abgang des Bosses
         await sieg(g, res.bossKey);
-        panel.style.opacity = '';
       }
     }
 
@@ -1048,15 +1047,16 @@
 
     // 6. Abschluss mit Heldencode
     $('#rsSkip').classList.add('versteckt');
-    if (neu.length) liste.insertAdjacentHTML('beforeend', `<div class="rs-neu">Neu: ${neu.map((i) => esc(i.name)).join(', ')}</div>`);
+    panel.classList.add('fertig');
     const knoepfe = nachgeholt
       ? `<button class="knopf blau" data-x="weiter">Weiter</button>`
       : `<button class="knopf zweit" data-x="sperren">Sperren</button><button class="knopf blau" data-x="menu">Nächste Gruppe</button>`;
-    $('#rsFuss').innerHTML = `<div class="code">Heldencode: <b>${L.heldencode(g)}</b></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
+    $('#rsFuss').innerHTML = `<div class="rs-text">${neu.length ? `<div class="rs-neu">Neu: ${neu.map((i) => esc(i.name)).join(', ')}</div>` : ''}<div class="code">Heldencode: <b>${L.heldencode(g)}</b></div></div><div class="zeile" style="margin:0">${knoepfe}</div>`;
     skip = false;
     $('#rsHer').classList.add('fertig');
     const wahl = await new Promise((r) => { $('#rsFuss').onclick = (e) => { const b = e.target.closest('button'); if (b) r(b.dataset.x); }; });
     panel.classList.add('versteckt');
+    $('#buehne').classList.remove('mit-leiste');
     $('#rsHer').classList.add('versteckt');
     return wahl;
   }
