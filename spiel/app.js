@@ -104,17 +104,25 @@
     setInterval(waechter, 5000);
 
     zeigeRuhe();
-    if (!Z.pin) ersteinrichtung();
+    if (!MIT_CODE) {
+      $('#ruheHinweis').textContent = 'Tippe auf den Bildschirm, um zu starten';
+      $('#ruhe').addEventListener('click', () => { if (modus === 'ruhe') lehrerMenue(); });
+    } else if (!Z.pin) ersteinrichtung();
   }
 
+  /* Testphase: ohne Lehrer-Code reicht ein Tippen auf den Startbildschirm.
+     Für den Unterricht auf true stellen, ein früher festgelegter Code gilt dann weiter. */
+  const MIT_CODE = false;
+
   function eckeAktion() {
-    if (modus === 'ruhe') pinAbfrage().then((ok) => ok && lehrerMenue());
+    if (modus === 'ruhe' && !MIT_CODE) lehrerMenue();
+    else if (modus === 'ruhe') pinAbfrage().then((ok) => ok && lehrerMenue());
     else if (modus === 'stunde') stundenMenue();
   }
 
   function waechter() {
     const jetzt = Date.now();
-    if ((modus === 'menu' || modus === 'vorbereitung') && Z.pin && jetzt - letzteEingabe > R.sperreLeerlaufMin * 60000) sperren();
+    if ((modus === 'menu' || modus === 'vorbereitung') && MIT_CODE && Z.pin && jetzt - letzteEingabe > R.sperreLeerlaufMin * 60000) sperren();
     if (modus === 'stunde') {
       const g = gruppe();
       if (g && g.offeneStunde && jetzt - g.offeneStunde.start > R.lehrerOffenMin * 60000) sperren();
@@ -375,7 +383,7 @@
       `<h3>Sicherung</h3><div class="reihe"><button class="knopf klein zweit" id="eSichern">Helden sichern (Datei)</button><button class="knopf klein zweit" id="eLaden">Helden laden (Datei)</button>` +
       `<button class="knopf klein zweit" id="eCode">Held aus Heldencode wiederherstellen</button><input type="file" id="eDatei" accept=".json,application/json" class="versteckt"></div>` +
       `<p class="hinweistext">Tipp: Nach jeder Rückschau steht der Heldencode unten in der Ecke. Fotografiere ihn ab und zu mit dem Handy.</p>` +
-      `<h3>Lehrer-Code</h3><div class="reihe"><button class="knopf klein zweit" id="ePin">Lehrer-Code ändern</button></div>` +
+      (!MIT_CODE ? '' : `<h3>Lehrer-Code</h3><div class="reihe"><button class="knopf klein zweit" id="ePin">Lehrer-Code ändern</button></div>`) +
       `</div><div class="zeile"><button class="knopf blau" id="eZurueck">Zurück</button></div>`
     );
     $('#eTon', k).onclick = () => { Z.ton = !Z.ton; speichern(); einstellungen(); };
@@ -392,7 +400,7 @@
     $('#eLaden', k).onclick = () => $('#eDatei', k).click();
     $('#eDatei', k).onchange = (e) => ladenDatei(e.target.files[0]);
     $('#eCode', k).onclick = ausCodeFormular;
-    $('#ePin', k).onclick = async () => {
+    if (MIT_CODE) $('#ePin', k).onclick = async () => {
       if (await pinAbfrage()) { Z.pin = await codeFestlegen(); speichern(); await hinweis('Gespeichert', '<p>Der neue Lehrer-Code gilt ab sofort.</p>'); }
       einstellungen();
     };

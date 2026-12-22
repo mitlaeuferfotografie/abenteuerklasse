@@ -1,8 +1,9 @@
+:root { --titel: "Arial Black", sans-serif; --text: "Trebuchet MS", "Segoe UI", Arial, sans-serif; } /* Schriften der ganzen App */
 /* Heldenklasse – Tafelansicht. Größen in vh, damit es auf jeder Tafel gleich wirkt. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17121f; }
 body {
-  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; color: #17121f;
+  font-family: var(--text); color: #17121f;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 #app { position: fixed; inset: 0; overflow: hidden; }
@@ -19,14 +20,14 @@ button { font-family: inherit; cursor: pointer; }
 #ruheWappen { width: 26vh; height: 30vh; animation: hk-atmen 4s ease-in-out infinite; filter: drop-shadow(0 1vh 0 rgba(0,0,0,.25)); }
 #ruheWappen svg { width: 100%; height: 100%; }
 #ruhe h1 {
-  font-family: "Arial Black", "Trebuchet MS", sans-serif; font-size: 12vh; margin: 2vh 0 0; color: #ffe9a8; letter-spacing: .02em;
+  font-family: var(--titel); font-size: 12vh; margin: 2vh 0 0; color: #ffe9a8; letter-spacing: .02em;
   -webkit-text-stroke: .6vh #17121f; paint-order: stroke fill; text-shadow: 0 1vh 0 rgba(0,0,0,.35);
 }
 
 /* ---------- Kopfleiste ---------- */
 #kopfleiste { z-index: 5; position: absolute; left: 0; right: 0; top: 0; height: 15vh; display: flex; align-items: center; gap: 3vh; padding: 2vh 3vh 0 12vh; }
 #heldTitel { min-width: 0; flex: 0 1 auto; }
-#heldTitel .name { font-family: "Arial Black", sans-serif; font-size: 5.2vh; color: #fff6dc; -webkit-text-stroke: .35vh #17121f; paint-order: stroke fill; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heldTitel .name { font-family: var(--titel); font-size: 5.2vh; color: #fff6dc; -webkit-text-stroke: .35vh #17121f; paint-order: stroke fill; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #heldTitel .gruppe { font-size: 2.6vh; color: #fff6dc; font-weight: bold; text-shadow: 0 0 .5vh #000; }
 #levelBox { flex: 1; display: flex; align-items: center; gap: 1.5vh; max-width: 80vh; }
 #levelSchild {
@@ -34,7 +35,7 @@ button { font-family: inherit; cursor: pointer; }
   background: #2f55a8; border: .5vh solid #17121f; border-radius: 1vh 1vh 50% 50% / 1vh 1vh 40% 40%; color: #fff6dc; box-shadow: 0 .6vh 0 rgba(0,0,0,.3);
 }
 #levelSchild span { font-size: 2vh; font-weight: bold; }
-#levelSchild b { font-family: "Arial Black", sans-serif; font-size: 5.4vh; line-height: 1; }
+#levelSchild b { font-family: var(--titel); font-size: 5.4vh; line-height: 1; }
 #levelSchild.hoch { animation: hk-hoch .9s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes hk-hoch { 40% { transform: scale(1.45); background: #e0b23c; } }
 #xpLeiste { position: relative; flex: 1; height: 5.5vh; background: #3a2a1a; border: .5vh solid #17121f; border-radius: 3vh; overflow: hidden; box-shadow: 0 .6vh 0 rgba(0,0,0,.3); }
@@ -48,8 +49,8 @@ button { font-family: inherit; cursor: pointer; }
 #heldBox { position: absolute; left: 1.5vw; bottom: 8vh; height: 76vh; width: 75vh; }
 #heldBox svg { width: 100%; height: 100%; overflow: visible; }
 #bossBereich { position: absolute; right: 12vh; bottom: 11vh; width: 60vh; display: flex; flex-direction: column; align-items: center; }
-#bossKopf { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1vh; white-space: nowrap; font-family: "Arial Black", sans-serif; font-size: 3vh; color: #fff; -webkit-text-stroke: .25vh #17121f; paint-order: stroke fill; }
-#bossSchwaeche { display: flex; align-items: center; gap: .6vh; font-family: "Trebuchet MS", sans-serif; font-size: 2.2vh; -webkit-text-stroke: 0; background: rgba(255,255,255,.9); color: #17121f; border-radius: 2vh; padding: .3vh 1vh; border: .3vh solid #17121f; }
+#bossKopf { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1vh; white-space: nowrap; font-family: var(--titel); font-size: 3vh; color: #fff; -webkit-text-stroke: .25vh #17121f; paint-order: stroke fill; }
+#bossSchwaeche { display: flex; align-items: center; gap: .6vh; font-family: var(--text); font-size: 2.2vh; -webkit-text-stroke: 0; background: rgba(255,255,255,.9); color: #17121f; border-radius: 2vh; padding: .3vh 1vh; border: .3vh solid #17121f; }
 #bossSchwaeche svg { width: 3vh; height: 3vh; }
 #bossLeiste { width: 100%; height: 3.4vh; margin: 1vh 0; background: #3a1a1a; border: .45vh solid #17121f; border-radius: 2vh; overflow: hidden; }
 #bossFuell { height: 100%; width: 100%; background: linear-gradient(#ff7a6a, #c0281e); transition: width 1.4s ease-out; }
@@ -61,7 +62,7 @@ button { font-family: inherit; cursor: pointer; }
 #werte { position: absolute; left: 50%; transform: translateX(-50%); bottom: 2vh; display: flex; gap: 1.6vh; }
 .wert-kachel { position: relative; width: 15vh; height: 8vh; display: flex; align-items: center; gap: .8vh; padding: 0 1.2vh; background: rgba(255,246,220,.94); border: .45vh solid #17121f; border-radius: 1.6vh; box-shadow: 0 .5vh 0 rgba(0,0,0,.3); }
 .wert-kachel svg { width: 5.6vh; height: 5.6vh; flex: none; }
-.wert-kachel b { font-family: "Arial Black", sans-serif; font-size: 5vh; }
+.wert-kachel b { font-family: var(--titel); font-size: 5vh; }
 .wert-kachel.bump { animation: hk-bump .45s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes hk-bump { 40% { transform: scale(1.22); } }
 #werte .krone { position: absolute; left: 50%; top: -7vh; width: 9vh; transform: translateX(-50%); animation: hk-krone 2s ease-in-out infinite; }
@@ -90,7 +91,7 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- Funken und Effekte ---------- */
 #fx { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 .funke { position: absolute; width: 3vh; height: 3vh; margin: -1.5vh 0 0 -1.5vh; border-radius: 50%; box-shadow: 0 0 2vh .6vh currentColor; background: #fff; border: .6vh solid currentColor; }
-.schaden-zahl { position: absolute; font-family: "Arial Black", sans-serif; font-size: 11vh; color: #ffe14a; -webkit-text-stroke: 1.6vh #17121f; paint-order: stroke fill; animation: hk-schwebe 1.6s ease-out forwards; }
+.schaden-zahl { position: absolute; font-family: var(--titel); font-size: 11vh; color: #ffe14a; -webkit-text-stroke: 1.6vh #17121f; paint-order: stroke fill; animation: hk-schwebe 1.6s ease-out forwards; }
 @keyframes hk-schwebe { 0% { transform: translate(-50%, 0) scale(.5); opacity: 0; } 20% { transform: translate(-50%, -2vh) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -12vh) scale(1); opacity: 0; } }
 /* Angriffe der Klassen, Konfetti, Lichtsäule */
 .splitter { position: absolute; width: 1.8vh; height: 1.8vh; margin: -.9vh; border: .25vh solid #17121f; border-radius: .4vh; }
@@ -111,19 +112,19 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- Banner (Level-Up, Sieg) ---------- */
 #banner { position: absolute; left: 0; right: 0; top: 34vh; text-align: center; z-index: 45; pointer-events: none; }
-#banner .gross { display: inline-block; font-family: "Arial Black", sans-serif; font-size: 15vh; color: #ffe27a; -webkit-text-stroke: .8vh #17121f; paint-order: stroke fill; text-shadow: 0 1.2vh 0 rgba(0,0,0,.35); animation: hk-banner 2.2s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+#banner .gross { display: inline-block; font-family: var(--titel); font-size: 15vh; color: #ffe27a; -webkit-text-stroke: .8vh #17121f; paint-order: stroke fill; text-shadow: 0 1.2vh 0 rgba(0,0,0,.35); animation: hk-banner 2.2s cubic-bezier(.3, 1.6, .5, 1) forwards; }
 #banner .unter { font-size: 4.5vh; font-weight: bold; color: #fff; text-shadow: 0 0 1vh #000, 0 .3vh 0 #000; }
 @keyframes hk-banner { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 
 /* ---------- Rückschau ---------- */
 #rueckschau { position: absolute; left: 50%; transform: translateX(-50%); bottom: 2vh; width: 64vh; max-height: 74vh; z-index: 30; background: rgba(27, 27, 34, .9); color: #fff6dc; border: .5vh solid #17121f; border-radius: 2vh; padding: 2vh 3vh; box-shadow: 0 1vh 3vh rgba(0,0,0,.5); display: flex; flex-direction: column; }
 .rs-kopf { display: flex; justify-content: space-between; align-items: center; }
-.rs-kopf h2 { margin: 0; font-family: "Arial Black", sans-serif; font-size: 3.6vh; color: #ffe27a; }
-.rs-kopf h2 small { display: block; font-family: "Trebuchet MS", sans-serif; font-size: 2vh; color: #ddd; }
+.rs-kopf h2 { margin: 0; font-family: var(--titel); font-size: 3.6vh; color: #ffe27a; }
+.rs-kopf h2 small { display: block; font-family: var(--text); font-size: 2vh; color: #ddd; }
 #rsListe { flex: 1; overflow-y: auto; scrollbar-width: none; }
 .rs-zeile { display: flex; align-items: center; gap: 1.4vh; font-size: 2.8vh; font-weight: bold; padding: .25vh 0; animation: hk-rein .35s ease-out; }
 .rs-zeile svg { width: 4.2vh; height: 4.2vh; flex: none; }
-.rs-zeile .zahl { margin-left: auto; font-family: "Arial Black", sans-serif; font-size: 3.6vh; min-width: 7vh; text-align: right; }
+.rs-zeile .zahl { margin-left: auto; font-family: var(--titel); font-size: 3.6vh; min-width: 7vh; text-align: right; }
 .rs-zeile.bonus { color: #9fe3ff; font-size: 2.6vh; }
 .rs-zeile.schaden { color: #ffb0a0; font-size: 2.6vh; }
 .rs-zeile.summe { border-top: .3vh solid #fff6dc; margin-top: .6vh; padding-top: 1vh; color: #ffe27a; font-size: 3.4vh; }
@@ -146,7 +147,7 @@ button { font-family: inherit; cursor: pointer; }
 #modal.dunkel { background: rgba(5, 2, 12, .93); }
 #modalKarte { background: #fff6dc; border: .6vh solid #17121f; border-radius: 2.4vh; padding: 3vh 4vh; max-width: 92vw; max-height: 92vh; overflow: auto; box-shadow: 0 1.5vh 0 rgba(0,0,0,.35); text-align: center; }
 #modal.dunkel #modalKarte { background: transparent; border: 0; box-shadow: none; color: #fff; }
-#modalKarte h2 { font-family: "Arial Black", sans-serif; font-size: 4.4vh; margin: 0 0 2vh; }
+#modalKarte h2 { font-family: var(--titel); font-size: 4.4vh; margin: 0 0 2vh; }
 #modalKarte p { font-size: 2.6vh; margin: 1vh 0; }
 .zeile { display: flex; gap: 1.6vh; justify-content: center; flex-wrap: wrap; margin-top: 2.4vh; }
 .wackeln { animation: hk-wackeln .45s; }
@@ -200,7 +201,7 @@ input[type=range] { width: 30vh; }
 .wuerfel.warten { animation: hk-wackeln-sanft 1.6s ease-in-out infinite; }
 @keyframes hk-wackeln-sanft { 50% { transform: rotate(-6deg) scale(1.04); } }
 .ereigniskarte { animation: hk-rein .4s ease-out; }
-.ereigniskarte h3 { font-family: "Arial Black", sans-serif; font-size: 5vh; margin: 1vh 0; }
+.ereigniskarte h3 { font-family: var(--titel); font-size: 5vh; margin: 1vh 0; }
 
 /* Truhe und Gegenstand */
 .truhe-gross { width: 40vh; height: 32vh; margin: 0 auto; cursor: pointer; }
@@ -209,7 +210,7 @@ input[type=range] { width: 30vh; }
 .item-karte { display: inline-block; margin-top: 1vh; padding: 2vh 3vh; border-radius: 2vh; border: 1vh solid #ccc; background: #fff; animation: hk-hoch .8s cubic-bezier(.3, 1.6, .5, 1); }
 .item-karte .bild { width: 30vh; height: 19vh; margin: 0 auto; }
 .item-karte .bild svg { width: 100%; height: 100%; }
-.item-karte h3 { font-family: "Arial Black", sans-serif; font-size: 4vh; margin: 1vh 0 .4vh; }
+.item-karte h3 { font-family: var(--titel); font-size: 4vh; margin: 1vh 0 .4vh; }
 .item-karte .selt { font-weight: bold; font-size: 2.4vh; text-transform: uppercase; letter-spacing: .1em; }
 
 /* Boss-Enthüllung */
@@ -217,11 +218,11 @@ input[type=range] { width: 30vh; }
 .bosskarte .innen { position: relative; width: 100%; height: 100%; transition: transform 1s cubic-bezier(.4, 1.4, .5, 1); transform-style: preserve-3d; }
 .bosskarte.offen .innen { transform: rotateY(180deg); }
 .bosskarte .seite { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: .8vh solid #17121f; border-radius: 3vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.bosskarte .rueck { background: repeating-linear-gradient(45deg, #3d2a6a 0 3vh, #2a1c4a 3vh 6vh); color: #ffe27a; font-family: "Arial Black", sans-serif; font-size: 22vh; box-shadow: 0 0 6vh #7a5aa0; }
+.bosskarte .rueck { background: repeating-linear-gradient(45deg, #3d2a6a 0 3vh, #2a1c4a 3vh 6vh); color: #ffe27a; font-family: var(--titel); font-size: 22vh; box-shadow: 0 0 6vh #7a5aa0; }
 .bosskarte .vorn { transform: rotateY(180deg); background: linear-gradient(#4a2a6a, #1e1030); color: #fff; padding: 2vh; }
 .bosskarte .vorn .bild { width: 100%; height: 38vh; }
 .bosskarte .vorn .bild svg { width: 100%; height: 100%; }
-.bosskarte .vorn h3 { font-family: "Arial Black", sans-serif; font-size: 5vh; margin: 1vh 0; color: #ffe27a; }
+.bosskarte .vorn h3 { font-family: var(--titel); font-size: 5vh; margin: 1vh 0; color: #ffe27a; }
 .bosskarte .vorn p { font-size: 2.6vh; font-style: italic; margin: 0 0 1.5vh; }
 .bosskarte .vorn .sw { display: flex; align-items: center; gap: 1vh; background: #fff6dc; color: #17121f; font-weight: bold; font-size: 2.6vh; padding: 1vh 2vh; border-radius: 2vh; }
 .bosskarte .vorn .sw svg { width: 4.4vh; height: 4.4vh; }
@@ -230,21 +231,21 @@ input[type=range] { width: 30vh; }
 .rs-werte { display: flex; justify-content: space-around; margin: 1.4vh 0 1vh; animation: hk-hoch .6s cubic-bezier(.3, 1.6, .5, 1); }
 .rs-wert { display: flex; align-items: center; gap: .8vh; }
 .rs-wert svg { width: 5.4vh; height: 5.4vh; }
-.rs-wert b { font-family: "Arial Black", sans-serif; font-size: 4.6vh; }
-.rs-gross { display: flex; align-items: center; justify-content: center; gap: 2vh; font-family: "Arial Black", sans-serif; font-size: 5vh; color: #ffe27a; margin: 1vh 0; animation: hk-rein .4s ease-out; }
-.rs-gross.klein { font-family: "Trebuchet MS", sans-serif; font-size: 2.8vh; color: #fff6dc; }
+.rs-wert b { font-family: var(--titel); font-size: 4.6vh; }
+.rs-gross { display: flex; align-items: center; justify-content: center; gap: 2vh; font-family: var(--titel); font-size: 5vh; color: #ffe27a; margin: 1vh 0; animation: hk-rein .4s ease-out; }
+.rs-gross.klein { font-family: var(--text); font-size: 2.8vh; color: #fff6dc; }
 .rs-gross.treffer { color: #ff9a8a; font-size: 4vh; }
-.bonus-chip { font-family: "Arial Black", sans-serif; font-size: 3vh; color: #17121f; background: #9fe3ff; border: .4vh solid #17121f; border-radius: 3vh; padding: .6vh 2vh; }
+.bonus-chip { font-family: var(--titel); font-size: 3vh; color: #17121f; background: #9fe3ff; border: .4vh solid #17121f; border-radius: 3vh; padding: .6vh 2vh; }
 #rsDetails { font-size: 2.3vh; color: #cfeeff; text-align: center; line-height: 1.5; margin-bottom: 1vh; }
 #rsDetails .rot { color: #ffb0a0; }
 .rs-neu { text-align: center; font-size: 2.6vh; font-weight: bold; color: #9fe3ff; margin-top: .6vh; }
 
 /* Würfel-Ereignis während der Stunde */
-.wert-kachel.doppelt::after, .lk.doppelt::after { content: "×2"; position: absolute; top: -1.8vh; right: -1.8vh; font-family: "Arial Black", sans-serif; font-size: 2.2vh; background: #ffcf3a; border: .35vh solid #17121f; border-radius: 2vh; padding: .1vh .8vh; color: #17121f; }
+.wert-kachel.doppelt::after, .lk.doppelt::after { content: "×2"; position: absolute; top: -1.8vh; right: -1.8vh; font-family: var(--titel); font-size: 2.2vh; background: #ffcf3a; border: .35vh solid #17121f; border-radius: 2vh; padding: .1vh .8vh; color: #17121f; }
 .lk.doppelt { animation: hk-doppelt 1.8s ease-in-out infinite; }
 @keyframes hk-doppelt { 50% { box-shadow: 0 0 0 .8vh #ffcf3a, 0 .5vh 0 rgba(0,0,0,.35); } }
 .wert-kachel.doppelt { box-shadow: 0 0 0 .5vh #ffcf3a, 0 .5vh 0 rgba(0,0,0,.3); }
-.wert-kachel.probe::after { content: "?"; position: absolute; top: -1.8vh; right: -1.4vh; width: 3.6vh; height: 3.6vh; display: flex; align-items: center; justify-content: center; font-family: "Arial Black", sans-serif; font-size: 2vh; background: #ddd; border: .35vh solid #17121f; border-radius: 50%; }
+.wert-kachel.probe::after { content: "?"; position: absolute; top: -1.8vh; right: -1.4vh; width: 3.6vh; height: 3.6vh; display: flex; align-items: center; justify-content: center; font-family: var(--titel); font-size: 2vh; background: #ddd; border: .35vh solid #17121f; border-radius: 50%; }
 .wert-kachel.probe.erfuellt::after { content: "✓"; background: #3aa35a; color: #fff; }
 .bosskarte .vorn .titel { font-size: 2.8vh; font-weight: bold; color: #ffcf9a; margin: -1vh 0 1vh; text-transform: uppercase; letter-spacing: .12em; }
 #ruheHinweis { position: absolute; bottom: 2.5vh; left: 0; right: 0; text-align: center; font-size: 2.2vh; color: rgba(255,246,220,.75); text-shadow: 0 0 .5vh #000; }
