@@ -63,17 +63,45 @@
     dazu(f) { figuren.add(f); if (!laeuft) { laeuft = true; letzte = performance.now(); requestAnimationFrame(schlag); } },
     halt(s) { stopp = Math.max(stopp, s); }, // kurzes Einfrieren beim Treffer
   };
+  // Was in einem Bereich mit der Klasse "ruht" steht, ist gerade verdeckt und kostet keine Rechenzeit
+  const verdeckt = (e) => !!e.closest('.ruht');
   function schlag(jetzt) {
     figuren.forEach((f) => { if (!f.svg.isConnected) { figuren.delete(f); if (f.weg) f.weg(); } });
-    if (!figuren.size) { laeuft = false; return; }
+    if (!figuren.size) { laeuft = false; nebenherFrei(); return; }
     requestAnimationFrame(schlag);
-    const aktiv = [...figuren].some((f) => f.aktiv());
+    const wach = [...figuren].filter((f) => !verdeckt(f.svg) && (!f.svg._backt || f.aktiv())), aktiv = wach.some((f) => f.aktiv());
     if (!aktiv && jetzt - letzte < 30) return;
     let dt = Math.min(0.05, Math.max(0, (jetzt - letzte) / 1000)) * uhr.tempo;
     letzte = jetzt;
+    if (uhr.nebenAus) nebenherFrei(); else nebenher(jetzt);
     if (stopp > 0) { stopp -= dt; return; }
-    figuren.forEach((f) => { if (!ruhig || f.aktiv()) f.bild(dt); });
+    wach.forEach((f) => { if (!ruhig || f.aktiv()) f.bild(dt); });
   }
+
+  /* Endlose Kleinbewegungen (Wolken, Aura, Leuchtsteine): der Browser würde dafür 60-mal pro Sekunde alles neu malen.
+     Hier laufen sie im Takt der Uhr mit: Figuren 30-mal, der Hintergrund 15-mal pro Sekunde. */
+  const NEBEN = '.held-svg, .boss-svg, .szene-svg', neben = new Map();
+  let gesucht = -1e9, nebenZeit = 0, runde = 0;
+  function nebenher(jetzt) {
+    if (ruhig || !document.getAnimations || jetzt - nebenZeit < 30) return;
+    nebenZeit = jetzt; runde++;
+    if (jetzt - gesucht > 400) {
+      gesucht = jetzt;
+      document.getAnimations().forEach((a) => {
+        const e = a.effect && a.effect.target;
+        if (!a.animationName || a.playState !== 'running' || !e || !e.closest) return;
+        const svg = e.closest(NEBEN);
+        if (!svg || a.effect.getTiming().iterations !== Infinity) return;
+        const zeit = a.currentTime || 0;
+        a.pause();
+        neben.set(a, { e, start: jetzt - zeit, szene: svg.matches('.szene-svg') });
+      });
+      neben.forEach((n, a) => { if (!n.e.isConnected || a.playState === 'idle') neben.delete(a); });
+    }
+    neben.forEach((n, a) => { if (n.szene && runde % 2) return; if (!verdeckt(n.e)) a.currentTime = Math.max(0, jetzt - n.start); });
+  }
+  // Ohne Figuren steht die Uhr: dann bewegt der Browser den Hintergrund wieder selbst
+  function nebenherFrei() { neben.forEach((n, a) => { if (n.e.isConnected && a.playState === 'paused') a.play(); }); neben.clear(); gesucht = -1e9; }
 
   // Ablauf aus Schritten [Dauer, Zielwerte, Kurve, Aktion]. Läuft auch zu Ende, wenn das Fenster im Hintergrund ruht.
   function ablauf(werte) {
@@ -109,10 +137,32 @@
      Teile, deren Inhalt sich ständig ändert, tragen e._live und bleiben Vektoren. Klappt etwas nicht, bleibt die Zeichnung einfach stehen. */
   const NS = 'http://www.w3.org/2000/svg', gebacken = new Map(), BEWEGT = '[data-t],[data-b],.rune,.flamme,.schweif,.fluegel-l,.fluegel-r,.begl,.begl-flug,.aura,.strahlen,.funken,.schatten-dunst';
   let messfeld = null;
+  const luft = () => new Promise((r) => { let da = false; const f = () => { if (!da) { da = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 60); }); // ein Bild abwarten, im Hintergrund kurz
+  // Das Verpacken der fertigen Bilder übernimmt ein eigener Rechenfaden, damit die Bewegung weiterläuft
+  let packer = null, packNr = 0;
+  const pakete = new Map();
+  try {
+    if (window.Worker && window.OffscreenCanvas && window.createImageBitmap) {
+      packer = new Worker(URL.createObjectURL(new Blob(['onmessage=async(e)=>{const{n,b}=e.data;try{const c=new OffscreenCanvas(b.width,b.height);c.getContext("2d",{willReadFrequently:true}).drawImage(b,0,0);b.close();postMessage({n,d:await c.convertToBlob()})}catch(x){postMessage({n})}}'], { type: 'text/javascript' })));
+      packer.onmessage = (e) => { const p = pakete.get(e.data.n); pakete.delete(e.data.n); if (p) p(e.data.d); };
+      packer.onerror = () => { packer = null; pakete.forEach((p) => p()); pakete.clear(); };
+    }
+  } catch (e) { packer = null; }
+  async function verpackt(img, w, h) {
+    if (packer) {
+      const n = ++packNr, b = await createImageBitmap(img); // zeichnet nebenher statt am Stück
+      const d = await new Promise((r) => { pakete.set(n, r); setTimeout(() => { pakete.delete(n); r(); }, 4000); packer.postMessage({ n, b }, [b]); });
+      if (d) return URL.createObjectURL(d);
+    }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, w, h);
+    return c.toDataURL();
+  }
   async function backe(svg) {
     const px = svg.getScreenCTM ? svg.getScreenCTM() : null;
     if (!px || !px.a) return;
-    const k = Math.min(4, Math.max(1, Math.hypot(px.a, px.b) * (window.devicePixelRatio || 1) * 1.15));
+    // in halben Stufen, damit fast gleich große Figuren dieselben Bilder nutzen
+    const k = Math.min(4, Math.max(1, Math.ceil(Math.hypot(px.a, px.b) * (window.devicePixelRatio || 1) * 2) / 2));
     if (!messfeld) { messfeld = document.createElementNS(NS, 'svg'); messfeld.setAttribute('style', 'position:absolute;width:10px;height:10px;left:-999px;top:0;visibility:hidden'); document.body.appendChild(messfeld); }
     const laeufe = [];
     (function suche(e) {
@@ -125,30 +175,49 @@
       });
       schluss();
     })(svg);
-    for (const lauf of laeufe) {
-      if (!svg.isConnected) return;
-      const html = lauf.map((n) => n.outerHTML).join(''), schluessel = k.toFixed(2) + html.replace(/hkc\d+/g, 'c');
-      let bild = gebacken.get(schluessel);
-      if (!bild) {
-        messfeld.innerHTML = `<g>${html}</g>`;
-        const b = messfeld.firstChild.getBBox(), rand = 12, x = b.x - rand, y = b.y - rand, w = b.width + 2 * rand, h = b.height + 2 * rand;
-        messfeld.innerHTML = '';
-        if (!b.width || !b.height || w * h * k * k > 4e6) continue;
-        const img = new Image();
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${x} ${y} ${w} ${h}" width="${Math.ceil(w * k)}" height="${Math.ceil(h * k)}" preserveAspectRatio="none">${html}</svg>`);
-        try { await img.decode(); } catch (e) { continue; }
-        const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        bild = { x, y, w, h, url: c.toDataURL() };
-        if (gebacken.size > 400) gebacken.clear();
-        gebacken.set(schluessel, bild);
-      }
+    // Erst alle neuen Teile gemeinsam ausmessen, dann in kleinen Happen umwandeln: so stockt keine laufende Bewegung
+    const offen = laeufe.map((lauf) => { const html = lauf.map((n) => n.outerHTML).join(''); return { lauf, html, schluessel: k + html.replace(/hkc\d+/g, 'c') }; });
+    const neu = offen.filter((t) => !gebacken.has(t.schluessel));
+    if (neu.length) {
+      messfeld.innerHTML = neu.map((t) => `<g>${t.html}</g>`).join('');
+      [...messfeld.children].forEach((g, i) => { const b = g.getBBox(); neu[i].b = { x: b.x, y: b.y, width: b.width, height: b.height }; });
+      messfeld.innerHTML = '';
+    }
+    // Alle Bilder nebeneinander laden, dann der Reihe nach zeichnen (höchstens 8 Millisekunden am Stück)
+    neu.forEach((t) => {
+      const rand = 12, x = t.b.x - rand, y = t.b.y - rand, w = t.b.width + 2 * rand, h = t.b.height + 2 * rand;
+      if (!t.b.width || !t.b.height || w * h * k * k > 4e6) return;
+      t.mass = { x, y, w, h };
+      t.img = new Image();
+      t.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${x} ${y} ${w} ${h}" width="${Math.ceil(w * k)}" height="${Math.ceil(h * k)}" preserveAspectRatio="none">${t.html}</svg>`);
+      t.fertig = t.img.decode().then(() => true, () => false);
+    });
+    const tausche = (lauf, bild) => new Promise((r) => {
+      if (!svg.isConnected || !lauf[0].parentNode) { r(); return; }
       const e = document.createElementNS(NS, 'image');
       Object.entries({ x: bild.x, y: bild.y, width: bild.w, height: bild.h, preserveAspectRatio: 'none', opacity: 0 }).forEach(([n, v]) => e.setAttribute(n, v));
-      e.onload = () => { e.removeAttribute('opacity'); lauf.forEach((n) => n.remove()); };
+      e.onload = () => { e.removeAttribute('opacity'); lauf.forEach((n) => n.remove()); r(); };
+      e.onerror = () => { e.remove(); r(); };
       e.setAttribute('href', bild.url);
-      if (lauf[0].parentNode) lauf[0].parentNode.insertBefore(e, lauf[0]);
+      lauf[0].parentNode.insertBefore(e, lauf[0]);
+    });
+    svg._backt = true;
+    const alle = [];
+    let seit = performance.now();
+    for (const t of offen) {
+      const da = gebacken.get(t.schluessel);
+      if (da) { alle.push(da.then((bild) => bild && tausche(t.lauf, bild))); continue; }
+      if (!t.img || !(await t.fertig)) continue;
+      if (performance.now() - seit > 8) { await luft(); seit = performance.now(); }
+      if (!svg.isConnected) break;
+      const { x, y, w, h } = t.mass;
+      const p = verpackt(t.img, Math.ceil(w * k), Math.ceil(h * k)).then((url) => ({ x, y, w, h, url }), () => { gebacken.delete(t.schluessel); return null; });
+      if (gebacken.size > 600) gebacken.clear();
+      gebacken.set(t.schluessel, p);
+      alle.push(p.then((bild) => bild && tausche(t.lauf, bild)));
     }
+    await Promise.race([Promise.all(alle), new Promise((r) => setTimeout(r, 2500))]);
+    svg._backt = false;
   }
 
   HK.stift = { OL, G, f1, lerp, form, eckig, kreis, vieleck, zacken, flaeche, teil, linie, stein, dunkler, hinten, zweiKnochen, lage, backe, KURVE, uhr, ablauf };

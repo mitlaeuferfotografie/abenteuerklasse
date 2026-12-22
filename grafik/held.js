@@ -669,7 +669,7 @@
     const H = HALTUNG[kl], pose = { ...H[haltung] }, lauf = S.ablauf(pose), tB = kl === 'schatten' ? 3 : ausr.brust;
     const st = { zeit: Math.random() * 6, wind: 0, miene: 'ruhig', blinzeln: 2, fw: 0, fv: 0, lx: 0, wisch: false, spur: [], schrumm: 0, atmet: true };
     const kette = neueKette(berechne(pose, kl).o.anker, tB);
-    const setze = (n, l) => { if (E[n]) E[n].setAttribute('transform', lage(l)); };
+    const setze = (n, l) => { const e = E[n]; if (!e) return; const s = lage(l); if (e._l !== s) { e._l = s; e.setAttribute('transform', s); } };
     function zeichne(dt) {
       const p = { ...pose }, t = (st.zeit += dt), at = Math.sin(t * 2.5);
       if (st.atmet && !lauf.an) { p.hy += at * 1.6; p.r += at * 0.7; p.hvy += at * 1.6; p.hhy += at * 1.6; if (kl === 'ritter' || kl === 'schatten') p.w += Math.sin(t * 2.5 - 0.6) * 1.4; p.k += Math.sin(t * 2.5 - 0.9) * 1.3; }

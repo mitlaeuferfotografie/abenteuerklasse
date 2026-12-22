@@ -287,10 +287,10 @@
     if (boss.start) boss.start(svg, z);
     const E = {}; svg.querySelectorAll('[data-b]').forEach((e) => (E[e.dataset.b] = e));
     const B = {
-      setze: (n, l) => E[n] && E[n].setAttribute('transform', lage(l)), deck: (n, o) => E[n] && E[n].setAttribute('opacity', f1(o * 100) / 100),
+      setze: (n, l) => { const e = E[n]; if (!e) return; const s = lage(l); if (e._l !== s) { e._l = s; e.setAttribute('transform', s); } }, deck: (n, o) => E[n] && E[n].setAttribute('opacity', f1(o * 100) / 100),
       an: (n, x) => { if (E[n]) E[n].style.display = x ? '' : 'none'; }, html: (n, h) => { E[n]._live = true; E[n].innerHTML = h; },
     };
-    let wehZeit = 0, hell = 0, tot = null;
+    let wehZeit = 0, hell = 0, warHell = false, tot = null;
     const api = {
       svg, get besiegt() { return !!tot; },
       aktiv: () => lauf.an || wehZeit > 0 || hell > 0 || (tot && z.v < 1),
@@ -298,7 +298,7 @@
         lauf.weiter(dt); z.t += dt;
         wehZeit -= dt; hell -= dt; z.weh = wehZeit > 0;
         if (tot) { z.v = Math.min(1, z.v + dt / boss.dauer); }
-        svg.style.filter = hell > 0 ? 'brightness(2.2) saturate(.4)' : '';
+        const grell = hell > 0; if (grell !== warHell) { warHell = grell; svg.style.filter = grell ? 'brightness(2.2) saturate(.4)' : ''; }
         boss.bild(z, B, dt); ZEIGT(z, B);
         if (tot && z.v >= 1 && tot.r) { tot.r(); tot.r = null; }
       },

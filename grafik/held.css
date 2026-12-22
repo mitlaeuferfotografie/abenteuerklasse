@@ -29,9 +29,10 @@
 .held-svg.g4 .funken path { animation: hk-funke 3.2s linear infinite; }
 @keyframes hk-funke { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-130px); opacity: 0; } }
 
-/* Kurzes Aufleuchten bei jedem Punkt */
-.held-svg.blitz { animation: hk-blitz .5s ease-out; }
-@keyframes hk-blitz { 30% { filter: brightness(1.35) drop-shadow(0 0 12px #ffe27a); } }
+/* Kurzes Aufleuchten bei jedem Punkt: eine eigene Lichtfläche, die Figur selbst muss dafür nicht neu gemalt werden */
+#heldBox::after { content: ""; position: absolute; left: 12%; top: 14%; width: 94%; height: 86%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,250,220,.95), rgba(255,226,122,.55) 45%, rgba(255,226,122,0)); opacity: 0; pointer-events: none; will-change: opacity, transform; }
+#heldBox.blitz::after { animation: hk-blitz .5s ease-out; }
+@keyframes hk-blitz { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: .8; } 100% { opacity: 0; transform: scale(1.15); } }
 
 @media (prefers-reduced-motion: reduce) {
   .held-svg *, .boss-svg *, .szene-svg * { animation: none !important; transition: none !important; }

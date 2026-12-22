@@ -136,6 +136,7 @@
   function sperren() {
     modalZu();
     $('#verw').classList.add('versteckt');
+    buehneRuht(false);
     undoWeg();
     modus = 'ruhe';
     aktivId = null;
@@ -531,9 +532,12 @@
   function zeichneHeld(g, stufe, neu, haltung) {
     const triumph = haltung === 'triumph' || stufe >= 5;
     let svg = $('#heldBox svg');
-    if (neu || !svg) {
+    // Steht genau dieser Held schon da, bleibt er stehen (neu zeichnen kostet Zeit)
+    const steckbrief = JSON.stringify([g.id, g.held.look, g.held.klasse, HK.PLAETZE.map((p) => g.ausr[p.id])]);
+    if (!svg || (neu && svg._steckbrief !== steckbrief)) {
       $('#heldBox').innerHTML = G.held({ look: g.held.look, ausr: g.ausr, viewBox: '-205 -345 350 355', heldenKlasse: g.held.klasse });
       svg = $('#heldBox svg');
+      svg._steckbrief = steckbrief;
       G.belebe(svg);
       HK.stift.backe(svg);
     }
@@ -577,9 +581,12 @@
     void f.offsetWidth;
     f.style.transition = '';
     bossKey = g.boss.key;
-    $('#bossBox').innerHTML = G.boss(bossKey);
+    const da = $('#bossBox svg');
+    if (!da || da.dataset.key !== bossKey || figurBoss().besiegt) {
+      $('#bossBox').innerHTML = G.boss(bossKey);
+      HK.stift.backe($('#bossBox svg'));
+    }
     figurBoss().schaden(schadensStufe(g.boss.leben, g.boss.max));
-    HK.stift.backe($('#bossBox svg'));
     setTimeout(() => { if ($('#bossBox svg')) { figurBoss().bruellen(); HK.klang.ruf(bossKey, true); } }, 900);
   }
 
@@ -643,7 +650,7 @@
     const voll = L.summe(s.punkte) >= R.grundMax;
     const w = HK.wert(wert);
     funke(knopf, w.farbe, $('#heldBox'), () => {
-      neuStarten($('#heldBox svg'), 'blitz');
+      neuStarten($('#heldBox'), 'blitz');
       zeichneWerte(s.punkte);
       zeichneHeld(g, L.glanzStufe(s.punkte));
       figurHeld().freue();
@@ -775,6 +782,7 @@
       speichern();
       if (!item) { res(null); return; }
       if (skip) { zeichneHeld(g, 0, true); res(item); return; }
+      const zeigeVerwandlung = verwandlungVorbereiten(g, vorher, item); // zeichnet schon, während die Truhe zu sehen ist
       const k = modal(`<h2>${titel}</h2><div class="truhe-gross zu" id="tr">${G.truhe(gross, false)}</div><p>Tippe auf die Truhe!</p>`);
       $('#tr', k).onclick = () => {
         HK.klang.truhe();
@@ -787,8 +795,7 @@
           `<div class="zeile"><button class="knopf blau" id="trAn">Anlegen!</button></div>`;
         $('#trAn', k).onclick = () => {
           modalZu();
-          zeichneHeld(g, 0, true);
-          verwandlung(g, vorher, item).then(() => { neuStarten($('#heldBox svg'), 'blitz'); res(item); });
+          zeigeVerwandlung().then(() => { neuStarten($('#heldBox'), 'blitz'); res(item); });
         };
       };
     });
@@ -796,8 +803,10 @@
 
   /* ---------- Verwandlung: das alte Teil fliegt weg, das neue schlägt ein ---------- */
   const VW_BOX = [-205, -345, 350, 355]; // Bildausschnitt des Helden
-  function verwandlung(g, vorher, item) {
-    return new Promise((res) => {
+  const buehneRuht = (an) => ['#szene', '#buehne', '#rueckschau', '#rsHer'].forEach((s) => $(s).classList.toggle('ruht', an));
+  function verwandlungVorbereiten(g, vorher, item) {
+    let bereit = null, bilder = null;
+    const los = () => new Promise((res) => {
       const v = $('#verw'), b = $('#vwBuehne'), slot = item.slot, auf = item.tier, von = vorher[slot], look = g.held.look, kl = g.held.klasse;
       const farbe = auf === 3 ? '#ffcf3a' : item.seltenheit.farbe, [mx, my] = G.teilMitte(slot, kl);
       let eilig = ruhig, zu = false, wecken = null;
@@ -809,21 +818,12 @@
         if (eilig) a.finish();
         return Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + 250))]);
       };
-      const zeige = (ausr) => {
-        b.innerHTML = G.held({ look, ausr, viewBox: VW_BOX.join(' '), heldenKlasse: kl });
-        const s = $('svg', b), f = G.belebe(s);
-        HK.stift.backe(s);
-        return f;
+      // Bilder liegen fertig übereinander, gezeigt wird immer nur eines
+      const zeige = (name) => {
+        ['vorher', 'ohne', 'neu'].forEach((n) => bilder[n] && bilder[n].classList.toggle('ruht', n !== name));
+        return G.belebe(bilder[name]);
       };
-      const teil = (t) => {
-        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        s.setAttribute('viewBox', VW_BOX.join(' '));
-        s.innerHTML = G.einzelteil(slot, t, look, kl);
-        s.style.transformOrigin = `${((mx - VW_BOX[0]) / VW_BOX[2]) * 100}% ${((my - VW_BOX[1]) / VW_BOX[3]) * 100}%`;
-        b.appendChild(s);
-        HK.stift.backe(s);
-        return s;
-      };
+      const teil = (name) => { bilder[name].classList.remove('ruht'); return bilder[name]; };
       const funkeln = (n) => {
         if (eilig) return;
         const r = b.getBoundingClientRect(), x = r.left + ((mx - VW_BOX[0]) / VW_BOX[2]) * r.width, y = r.top + ((my - VW_BOX[1]) / VW_BOX[3]) * r.height;
@@ -835,43 +835,56 @@
           an(e, [{ transform: 'scale(1.8)' }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(300deg) scale(0)` }], 700 + Math.random() * 500, 'cubic-bezier(.1,.7,.3,1)').then(() => e.remove());
         }
       };
-      const karte = (t, wort) => `<div class="bild">${t < 0 ? '' : G.itemVorschau(slot, t, look, kl)}</div><small>${wort}</small>${t < 0 ? 'noch nichts' : esc(HK.item(slot, t, kl).name)}`;
       const setKomplett = auf >= HK.SET.stufe && HK.SET.plaetze.includes(slot) && HK.SET.plaetze.every((s) => g.ausr[s] >= HK.SET.stufe);
       v.style.setProperty('--f', farbe);
       $('#vwTitel').innerHTML = `<small>${setKomplett ? HK.SET.name + ' komplett!' : item.seltenheit.name}</small>${esc(item.name)}!`;
-      $('#vwAlt').innerHTML = karte(von, 'Vorher');
-      $('#vwNeu').innerHTML = karte(auf, 'Jetzt');
       const spaeter = [$('#vwTitel'), $('#vwAlt'), $('#vwNeu'), $('#vwZu')];
       spaeter.forEach((e) => { e.getAnimations().forEach((a) => a.cancel()); e.style.visibility = 'hidden'; });
       const her = (e, bilder, ms, kurve) => { e.style.visibility = ''; return an(e, bilder, ms, kurve); };
-      v.classList.remove('versteckt', 'hell');
+      v.classList.remove('versteckt', 'hell', 'ruht');
+      buehneRuht(true);
       // Wer nicht warten möchte, tippt: alles springt zum Ergebnis
       v.onpointerdown = (e) => { if (e.target.closest('#vwZu')) return; eilig = true; laufend.forEach((a) => a.finish()); if (wecken) wecken(); };
-      $('#vwZu').onclick = () => { zu = true; v.classList.add('versteckt'); v.querySelectorAll('.vw-stern,.vw-ring').forEach((e) => e.remove()); b.innerHTML = ''; res(); };
+      $('#vwZu').onclick = () => {
+        zu = true;
+        v.classList.add('versteckt');
+        buehneRuht(false);
+        v.querySelectorAll('.vw-stern,.vw-ring').forEach((e) => e.remove());
+        // Der fertig gezeichnete Held zieht auf die Bühne um
+        const neu = bilder.neu;
+        neu.classList.remove('ruht');
+        neu._steckbrief = '';
+        $('#heldBox').replaceChildren(neu);
+        zeichneHeld(g, 0);
+        b.innerHTML = '';
+        res();
+      };
 
       (async () => {
         const weiss = 'brightness(0) invert(1)';
-        zeige(vorher);
+        await bereit;
+        if (zu) return;
+        zeige('vorher');
         await w(650);
         // 1. Das alte Teil fliegt weg
-        const ohne = { ...vorher, [slot]: -1 };
         if (von >= 0) {
-          zeige(ohne).miene('mutig');
-          const alt = teil(von);
+          zeige('ohne').miene('mutig');
+          const alt = teil('alt');
           HK.klang.hieb();
           an(alt, [{ transform: 'none' }, { transform: 'translate(-14vh,-12vh) rotate(-60deg)', offset: 0.35 }, { transform: 'translate(-80vh,50vh) rotate(-400deg)' }], 750, 'ease-in').then(() => alt.remove());
         }
         await w(von >= 0 ? 500 : 100);
         // 2. Das neue Teil erscheint als leuchtender Umriss, je besser, desto länger
         v.classList.add('hell');
-        const neu = teil(auf), ms = [750, 750, 1100, 1500, 1800, 2000][auf];
+        const neu = teil('teil'), ms = [750, 750, 1100, 1500, 1800, 2000][auf];
         if (auf >= 2) HK.klang.licht();
         await an(neu, [{ transform: 'translateY(-34vh) scale(.2)', opacity: 0, filter: weiss }, { transform: 'translateY(-20vh) scale(1.15)', opacity: 1, filter: weiss, offset: 0.5 }, { transform: 'translateY(-24vh) scale(1.3)', opacity: 1, filter: weiss }], ms);
         // 3. Einschlag
         await an(neu, [{ transform: 'translateY(-24vh) scale(1.3)', filter: weiss }, { transform: 'none', filter: 'none' }], 190, 'cubic-bezier(.7,0,1,1)');
         if (zu) return;
         HK.klang.treffer(auf >= 3 ? 'magier' : 'ritter');
-        const f = zeige(g.ausr), q = innerHeight * (0.004 + auf * 0.0025);
+        neu.remove();
+        const f = zeige('neu'), q = innerHeight * (0.004 + auf * 0.0025);
         funkeln(14 + auf * 5);
         if (!eilig) {
           an($('#vwBlitz'), [{ opacity: auf >= 3 ? 0.9 : 0.55 }, { opacity: 0 }], auf >= 3 ? 450 : 260);
@@ -894,6 +907,38 @@
         her($('#vwZu'), [{ opacity: 0 }, { opacity: 1 }], 200);
       })();
     });
+    // Zeichnen in kleinen Schritten, unsichtbar hinter der Truhe
+    bereit = (async () => {
+      const v = $('#verw'), b = $('#vwBuehne'), slot = item.slot, von = vorher[slot], look = g.held.look, kl = g.held.klasse, fertige = {};
+      const luft = () => new Promise((r) => setTimeout(r, 30));
+      b.innerHTML = '';
+      v.classList.add('ruht');
+      v.classList.remove('versteckt');
+      const dazu = async (name, svg) => { svg.classList.add('ruht'); b.appendChild(svg); fertige[name] = svg; if (!name.startsWith('t') && name !== 'alt') G.belebe(svg); await luft(); await HK.stift.backe(svg); await luft(); };
+      const figur = (ausr) => { const d = document.createElement('div'); d.innerHTML = G.held({ look, ausr, viewBox: VW_BOX.join(' '), heldenKlasse: kl }); return d.firstElementChild; };
+      const einzeln = (t) => {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), [mx, my] = G.teilMitte(slot, kl);
+        s.setAttribute('viewBox', VW_BOX.join(' '));
+        s.setAttribute('class', 'standbild');
+        s.innerHTML = G.einzelteil(slot, t, look, kl);
+        s.style.transformOrigin = `${((mx - VW_BOX[0]) / VW_BOX[2]) * 100}% ${((my - VW_BOX[1]) / VW_BOX[3]) * 100}%`;
+        return s;
+      };
+      const karte = async (feld, t, wort) => {
+        $(feld).innerHTML = `<div class="bild standbild">${t < 0 ? '' : G.itemVorschau(slot, t, look, kl)}</div><small>${wort}</small>${t < 0 ? 'noch nichts' : esc(HK.item(slot, t, kl).name)}`;
+        await luft();
+        if (t >= 0) await HK.stift.backe($(feld + ' svg'));
+      };
+      await luft();
+      await dazu('vorher', figur(vorher));
+      if (von >= 0) { await dazu('ohne', figur({ ...vorher, [slot]: -1 })); await dazu('alt', einzeln(von)); }
+      await dazu('neu', figur({ ...vorher, [slot]: item.tier }));
+      await dazu('teil', einzeln(item.tier));
+      await karte('#vwAlt', von, 'Vorher');
+      await karte('#vwNeu', item.tier, 'Jetzt');
+      bilder = fertige;
+    })();
+    return los;
   }
 
   /* ---------- Rückschau ---------- */
@@ -1236,7 +1281,7 @@
       $('#levelZahl').textContent = g.level;
       neuStarten($('#levelSchild'), 'hoch');
       zeichneHeld(g, 0, false, 'triumph');
-      neuStarten($('#heldBox svg'), 'blitz');
+      neuStarten($('#heldBox'), 'blitz');
       lichtsaeule();
       konfetti(40, $('#heldBox'));
       await banner(`Level ${g.level}!`, `${esc(g.held.name)} wird stärker!`);

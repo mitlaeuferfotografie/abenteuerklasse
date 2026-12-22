@@ -407,6 +407,10 @@ input[type=range] { width: 30vh; }
 #rsHer.fertig { animation: hk-her 1.8s ease-in-out infinite; }
 @keyframes hk-her { 50% { transform: translateX(-50%) scale(1.07); } }
 
+/* Verdeckte Bereiche: bleiben fertig aufgebaut, werden aber nicht gemalt */
+.ruht { visibility: hidden !important; pointer-events: none; }
+.standbild * { animation: none !important; }
+
 /* Verwandlung beim Anlegen */
 #verw { position: absolute; inset: 0; z-index: 65; overflow: hidden; background: radial-gradient(circle at 50% 55%, #4b3a86, #150e2a 75%); color: #fff6dc; }
 .vw-strahl { position: absolute; left: 50%; top: 56%; width: 80vmax; height: 80vmax; margin: -40vmax; background: repeating-conic-gradient(var(--f) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000, transparent 70%); mask: radial-gradient(circle, #000, transparent 70%); opacity: 0; transition: opacity .4s; will-change: transform; animation: hk-vw-dreh 40s linear infinite; }
