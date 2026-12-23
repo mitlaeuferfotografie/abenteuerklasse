@@ -92,9 +92,12 @@
     heiler: [['Blätterstab'], ['Eisenring-Stab'], ['Stahlstab mit Herzstein', S(1)], ['Goldener Flügelstab', S(2)], ['Kristallblütenstab', W('teamgeist')], ['Sonnenstab', S(3)]],
     barde: [['Kleine Laute'], ['Wanderlaute'], ['Stahlsaitenlaute', S(1)], ['Goldene Laute', S(2)], ['Kristalllaute', W('mut')], ['Sternenlaute', S(3)]],
   };
+  // Magier und Heiler tragen Roben statt Beinschienen; die Boni bleiben gleich
+  HK.ROBEN = ['Lederrobe', 'Eisenrobe', 'Stahlrobe', 'Goldrobe', 'Kristallrobe', 'Sternenrobe'];
   HK.item = (slot, tier, klasse) => {
     const e = slot === 'haende' && HK.WAFFEN[klasse] ? HK.WAFFEN[klasse][tier] : HK.AUSRUESTUNG[slot][tier];
-    return { slot, tier, name: e[0], bonus: e[1] || null, seltenheit: HK.SELTENHEIT[tier] };
+    const robe = slot === 'beine' && (klasse === 'magier' || klasse === 'heiler');
+    return { slot, tier, name: robe ? HK.ROBEN[tier] : e[0], bonus: e[1] || null, seltenheit: HK.SELTENHEIT[tier] };
   };
   HK.bonusText = (b) => {
     if (!b) return 'nur Aussehen';

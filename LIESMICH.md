@@ -23,6 +23,7 @@ Web-App für die digitale Tafel. Keine Installation, keine Internetverbindung n�
 8. **Abenteuerbuch:** Sammelalbum mit besiegten Bossen, Ausrüstung, Begleitern und Sternen, im Lehrermenü und am Stundenende über den Knopf „Buch“. Was fehlt, ist nur als Schatten zu sehen. Ist überall die höchste Stufe gefunden, bringen Truhen die übersprungenen Teile.
    Am Stundenende steht oben rechts, worauf sich die Gruppe freuen kann: Punkte bis zur nächsten Truhe oder der Schatten des nächsten Bosses.
 9. **Fähigkeiten:** Jede Klasse hat eine. Sie lädt sich über drei Stunden mit Punkten auf (Blitze neben dem Gruppennamen). Dann fragt die App am Stundenende: einsetzen oder aufsparen? Namen und Ladezeit stehen in `spiel/daten.js`, die Wirkung in `spiel/logik.js`.
+10. **Roben:** Magier/in und Heiler/in tragen beim Platz „Beine“ Roben statt Beinschienen (Lederrobe bis Sternenrobe). Stufen und Boni sind dieselben wie bei den anderen Klassen.
 
 ## Dateien
 

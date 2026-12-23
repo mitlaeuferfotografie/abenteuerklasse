@@ -593,17 +593,86 @@
     H: ['ruecken', 'armHo', 'armHu', 'waffe', 'faustH', 'schulterH', 'beinHo', 'beinHu', 'fussH', 'beinVo', 'beinVu', 'fussV', 'huefte', 'rumpf', 'kopf', 'pfeil', 'armVo', 'armVu', 'faustV', 'schulterV'],
     barde: ['ruecken', 'armHo', 'schulterH', 'beinHo', 'beinHu', 'fussH', 'beinVo', 'beinVu', 'fussV', 'huefte', 'rumpf', 'kopf', 'armHu', 'waffe', 'faustH', 'armVo', 'armVu', 'faustV', 'schulterV'],
   };
+  /* ---------- Roben: Beinrüstung für Magier und Heiler ---------- */
+  const LANG = (kl) => kl === 'magier' || kl === 'heiler';
+  const ROBENSTOFF = {
+    magier: [null, null, null, null, { l: '#ecd4ff', m: '#b488f2', s: '#7650c4' }, { l: '#5a48c8', m: '#33249a', s: '#1d1260' }],
+    heiler: [null, null, null, null, { l: '#e2fff8', m: '#84e6da', s: '#3a9fae' }, { l: '#2c86a4', m: '#125474', s: '#08304a' }],
+  };
+  // Saum von rechts nach links: Magier gezackt, Heiler in runden Bögen
+  function saumLinie(w, y, n, tief, rund) {
+    const p = [];
+    for (let i = 0; i <= n * 2; i++) {
+      const x = w - w * i / n, bogen = -5 * (x / w) * (x / w);
+      p.push(i % 2 ? (rund ? [x, y + tief + bogen] : [x, y + tief + bogen, 1]) : [x, y + bogen, 1]);
+    }
+    return p;
+  }
+  const mondZ = (x, y, r, f, d) => teil(`M${x + r * 0.55},${y - r * 0.85} A${r},${r} 0 1,0 ${x + r * 0.55},${y + r * 0.85} A${r * 0.92},${r * 0.92} 0 0,1 ${x + r * 0.55},${y - r * 0.85}Z`, f, [[eckig([[x - r * 2, y + r * 0.25], [x + r * 2, y + r * 0.25], [x + r * 2, y + r * 2], [x - r * 2, y + r * 2]]), d]], 3.5);
+  const blattZ = (x, y, r, f, d) => [-34, 34].map((a) => `<g transform="translate(${x},${y + r}) rotate(${a})">${teil(form([[0, 0, 1], [-r * 0.55, -r * 0.8], [0, -r * 1.8, 1], [r * 0.55, -r * 0.8]]), f, [[eckig([[0, 4], [0, -r * 2], [r, -r * 2], [r, 4]]), d]], 3.5)}</g>`).join('');
+  function robe(t, st, kl) {
+    if (t < 0) return huefteAlt(-1, st, kl);
+    const rund = kl === 'heiler', m = MAT[t], c = ROBENSTOFF[kl][t] || st, zeichen = rund ? blattZ : mondZ;
+    const w = [29, 31, 33, 37, 39, 46][t], y = [50, 50, 50, 50, 46, 50][t], n = [4, 4, 4, 5, 5, 5][t], tief = rund ? 8 : 10, hoch = [6, 9, 8, 13, 0, 11][t];
+    const unten = saumLinie(w, y, n, tief, rund), k = w * 0.8;
+    const innen = [[form([[8, -8], [60, -8], [60, 80], [8, 80], [13, 30]]), c.s], [form([[-17, 2], [-12, 2], [-w * 0.62, 48], [-w * 0.78, 46]]), c.l]];
+    const band = saumLinie(w + 2, y - hoch, n, tief, rund), g5 = t === 5;
+    if (hoch) {
+      const f = g5 ? { m: m.z, s: GOLDS } : t === 2 ? { m: m.l, s: m.m } : m;
+      innen.push([form([...band, [-w - 20, 90, 1], [w + 20, 90, 1]]), f.m], [eckig([[8, y - 30], [w + 20, y - 30], [w + 20, 90], [8, 90]]), 'none']);
+      innen.push([form([...band.filter((q) => q[0] > 6), [6, 90, 1], [w + 20, 90, 1]]), f.s]);
+    }
+    let s = '';
+    // Kristalle hängen hinter dem Saum hervor
+    if (t === 4) for (let i = 0; i <= 6; i++) s += zapfen(-33 + i * 11, y - 4 - Math.abs(i - 3), 6.5, [20, 25, 21, 27, 21, 25, 20][i], 180 + (3 - i) * 7, m);
+    s += teil(form([[-20, -4], [20, -4], [k, 26], ...unten, [-k, 26]]), c.m, innen);
+    if (hoch) s += linie(form(band.slice(1, -1), false), 2.8);
+    if (t === 0) {
+      s += teil(form([[-14, -4], [13, -4], [17, 34, 1], [2, 42], [-17, 36, 1]]), m.m, [[eckig([[4, -8], [30, -8], [30, 60], [5, 60]]), m.s], [form([[-11, 0], [-7, 0], [-10, 30], [-14, 30]]), m.l]], 5) + linie('M-6,12 L6,20 M6,12 L-6,20 M-6,23 L6,31 M6,23 L-6,31', 2.8, m.w);
+    }
+    if (t === 1) {
+      const seite = (v) => [0, 1, 2].map((i) => { const a = 8 + i * 3, b = 23 + i * 4, o = 4 + i * 13, q = [[a * v, o], [b * v, o], [(b + 3) * v, o + 15], [(a + 1) * v, o + 17]]; return platte(v < 0 ? [q[1], q[0], q[3], q[2]] : q, v > 0 ? hinten(m) : m, 4.5) + nieten([[(a + 4) * v, o + 7], [(b - 2) * v, o + 7]], m); }).reverse().join('');
+      s += seite(-1) + seite(1) + zeichen(0, 26, 7, m.w, m.m);
+    }
+    if (t === 2) {
+      let q = '';
+      for (let z = 4; z >= 0; z--) for (let i = -2; i <= 2; i++) { const x = i * 9.5 + (z % 2 ? 4.7 : 0), o = 1 + z * 8; if (Math.abs(x) < 21) q += teil(form([[x - 5.4, o, 1], [x + 5.4, o, 1], [x + 5, o + 8], [x, o + 13], [x - 5, o + 8]]), x > 5 ? m.s : z % 2 ? m.m : m.l, [], 3); }
+      s += q + stein(0, 25, 7, m.g, m.gs);
+    }
+    if (t === 3) {
+      s += teil(form([[-11, -4], [11, -4], [15, y - 2, 1], [0, y + 9, 1], [-15, y - 2, 1]]), m.m, [[eckig([[3, -8], [30, -8], [30, 80], [3, 80]]), m.s], [form([[-8, 0], [-5, 0], [-8, 38], [-11, 38]]), m.w]], 5) + zeichen(0, 26, 9, rund ? '#8ff0c8' : '#fffbe2', rund ? '#2f9a86' : '#ffd766') + stein(-25, 43, 4.6, m.g, m.gs) + stein(25, 43, 4.6, m.g, m.gs) + stein(0, y - 3, 4.6, m.g, m.gs);
+    }
+    if (t === 4) {
+      s += teil(eckig([[-12, -4], [12, -4], [17, 30], [0, 52], [-17, 30]]), m.m, [[eckig([[0, -8], [30, -8], [30, 80], [0, 80]]), m.s], [eckig([[-12, -4], [0, -4], [-6, 26], [-17, 30]]), m.l], [eckig([[0, 52], [-6, 26], [6, 26]]), m.w]], 5) + zeichen(0, 23, 7, m.w, m.l) + stein(0, 39, 4.6, m.g, m.gs) + funkel(-25, 30, 6) + funkel(27, 24, 5);
+    }
+    if (g5) {
+      s += zeichen(0, 21, 12, m.z, GOLDS) + stern(-24, 27, 7, m.z, 3) + stern(24, 22, 6, m.z, 3) + funkel(-13, 40, 5) + funkel(14, 38, 5.5) + funkel(-32, 40, 4) + funkel(33, 37, 4) + funkel(-15, 11, 4);
+    }
+    return s;
+  }
+  const funkel = (x, y, r) => `<path d="M${x},${y - r} Q${x},${y} ${x + r},${y} Q${x},${y} ${x},${y + r} Q${x},${y} ${x - r},${y} Q${x},${y} ${x},${y - r}Z" fill="#fff" stroke="#fff" stroke-width="1"/>`;
+  // Hüftplatten der Brustrüstung, bei langen Roben nur kurz
+  function hueftplatten(t) {
+    if (t < 2) return '';
+    const m = MAT[t], l = 9 + t;
+    let s = teil(form([[-24, -8], [-7, -7], [-12, l + 3, 1], [-29, l, 1]]), m.m, [[form([[-15, -10], [0, -10], [-7, 34], [-19, 34]]), m.s]], 5) + teil(form([[10, -7], [23, -8], [29, l, 1], [15, l + 3, 1]]), m.m, [[form([[18, -10], [40, -10], [40, 34], [20, 34]]), m.s]], 5);
+    if (t === 5) s += linie(`M-29,${l} L-12,${l + 3} M15,${l + 3} L29,${l}`, 3, m.z);
+    return s;
+  }
+
   const reihe = (kl) => REIHE[kl === 'barde' ? 'barde' : WAFFENHAND[kl]];
 
   function teileHtml(kl, look, a) {
     const st = STOFF[kl], h = HAUT[look.haut] || HAUT[0];
     if (kl === 'schatten') return schattenTeile(st);
+    // Unter der Robe tragen Magier und Heiler Stoffhosen, die Stufe zeigt die Robe
+    const tb = LANG(kl) ? -1 : a.beine, stoff = (v) => LANG(kl) ? (m) => v(m === HOSE ? st : m) : v;
     const T = {
       ruecken: ruecken(a.brust, st, kl),
       armHo: oberarm(a.brust, st, hinten), armHu: unterarm(a.brust, st, hinten), faustH: faust(a.brust, h, hinten), schulterH: schulter(a.brust, st, hinten),
       armVo: oberarm(a.brust, st, ruhend), armVu: unterarm(a.brust, st, ruhend), faustV: faust(a.brust, h, ruhend), schulterV: schulter(a.brust, st, ruhend),
-      beinHo: oberschenkel(a.beine, hinten), beinHu: schienbein(a.beine, a.fuesse, hinten), fussH: fuss(a.fuesse, hinten), beinVo: oberschenkel(a.beine, ruhend), beinVu: schienbein(a.beine, a.fuesse, ruhend), fussV: fuss(a.fuesse, ruhend),
-      huefte: huefte(a.brust, st, kl), rumpf: rumpf(a.brust, st, kl), waffe: waffeVon(kl, a.haende), pfeil: kl === 'bogenschuetze' ? PFEIL : '',
+      beinHo: oberschenkel(tb, stoff(hinten)), beinHu: schienbein(tb, a.fuesse, stoff(hinten)), fussH: fuss(a.fuesse, hinten), beinVo: oberschenkel(tb, stoff(ruhend)), beinVu: schienbein(tb, a.fuesse, stoff(ruhend)), fussV: fuss(a.fuesse, ruhend),
+      huefte: LANG(kl) ? robe(a.beine, st, kl) + hueftplatten(a.brust) : huefte(a.brust, st, kl), rumpf: rumpf(a.brust, st, kl), waffe: waffeVon(kl, a.haende), pfeil: kl === 'bogenschuetze' ? PFEIL : '',
     };
     const w = look.geschlecht === 'heldin', dkl = HAARS[look.haar];
     const g = (n, html, tr = '') => `<g data-t="${n}"${tr ? ` transform="${tr}"` : ''}>${html}</g>`;
@@ -779,7 +848,8 @@
     const a = { kopf: -1, brust: -1, beine: -1, fuesse: -1, haende: -2, begleiter: -1, [slot]: t }, T = teileHtml(kl, look, a), { o } = berechne(HALTUNG[kl].ruhe, kl), st = STOFF[kl];
     if (slot === 'kopf') T.kopf = `<g transform="${SCHWUNG(t, true, 0)}">${helmSchwung(t, st, true)}</g>${helm(t, st, look)}<g transform="${SCHWUNG(t, false, 0)}">${helmSchwung(t, st, false)}</g>`;
     if (slot === 'haende' && kl === 'bogenschuetze') T.waffe += linie(`M${SEHNE},${-bogenHoehe(t)} L${SEHNE},${bogenHoehe(t)}`, 2.6, '#fff6dc');
-    return TEILE[slot].map((n) => `<g transform="${lage(o[n])}">${T[n]}</g>`).join('');
+    if (LANG(kl) && slot === 'brust') T.huefte = hueftplatten(t);
+    return (LANG(kl) && slot === 'beine' ? ['huefte'] : TEILE[slot]).map((n) => `<g transform="${lage(o[n])}">${T[n]}</g>`).join('');
   };
   // Mittelpunkt eines Teils in Ruhehaltung, für Funken und Lichtblitz
   HK.grafik.teilMitte = (slot, kl) => slot === 'haende' ? { ritter: [-105, -140], barde: [10, -108], bogenschuetze: [84, -108] }[kl] || [84, -160] : { kopf: [5, -215], brust: [0, -110], beine: [0, -45], fuesse: [0, -10], begleiter: [-150, -60] }[slot];
@@ -787,6 +857,7 @@
   HK.grafik.itemVorschau = function (slot, tier, look, kl) {
     if (slot === 'haende') return HK.grafik.waffe(tier, kl);
     if (slot === 'begleiter') return `<svg viewBox="${tier >= 4 ? '-112 -198 224 208' : '-80 -112 146 122'}" xmlns="http://www.w3.org/2000/svg">${begleiter(tier)}</svg>`;
+    if (slot === 'beine' && tier >= 0 && LANG(kl)) return `<svg viewBox="-64 -96 120 106" xmlns="http://www.w3.org/2000/svg">${HK.grafik.einzelteil('beine', tier, look, kl)}</svg>`;
     if (slot === 'brust' && tier >= 0) return `<svg viewBox="${['-85 -165 170 135', '-105 -182 200 157', '-120 -216 230 196', '-150 -245 290 225', '-150 -245 280 225', '-150 -305 300 285'][tier]}" xmlns="http://www.w3.org/2000/svg">${HK.grafik.einzelteil('brust', tier, look, kl || 'ritter')}</svg>`;
     const ausr = { kopf: -1, brust: -1, beine: -1, fuesse: -1, haende: -2, begleiter: -1 };
     ausr[slot] = tier;
